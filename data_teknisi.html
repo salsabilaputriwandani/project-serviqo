@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Data Teknisi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #D6E8FF; 
+            min-height: 100vh;
+            color: #000;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background-color: #FFFFFF;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar::-webkit-scrollbar { display: none; }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 25px 20px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+        }
+        
+        .logo img {
+            width: 45px;
+            height: auto;
+        }
+
+        .menu-section { padding: 10px 15px; flex: 1; }
+
+        .menu-item {
+            display: block;
+            padding: 12px 15px;
+            margin-bottom: 5px; 
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .menu-item:hover { background-color: #EBF3FF; }
+        
+        .menu-item.active {
+            background-color: #60AFFF; 
+            color: #000;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom { padding: 10px 15px; border-top: 1px solid #ddd; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px 40px;
+            background-color: #FFFFFF;
+            border-bottom: 2px solid #000;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show { display: block; }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover { background-color: #EBF3FF; }
+        .notif-item:last-child { border-bottom: none; }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* CONTENT BODY */
+        .content-body { padding: 30px 40px; }
+
+        /* PAGE HEADER */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .page-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .btn-add {
+            background-color: #1E50A2;
+            color: #FFFFFF;
+            padding: 10px 22px;
+            border-radius: 8px;
+            border: 1px solid #000;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .btn-add:hover { background-color: #163B78; }
+
+        /* SEARCH BAR */
+        .search-container {
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background-color: #60AFFF;
+            border-radius: 8px;
+            border: 1px solid #000;
+            padding: 0 15px;
+        }
+
+        .search-box svg {
+            color: #000;
+            margin-right: 10px;
+        }
+
+        .search-box input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 12px 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: #222;
+        }
+
+        /* DATA TABLE */
+        .table-card {
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th, 
+        .data-table td {
+            border: 1px solid #000;
+            padding: 16px 12px;
+            text-align: center;
+            font-size: 13px;
+            color: #000;
+        }
+
+        .data-table th {
+            background-color: #A9CFFF;
+            font-weight: 700;
+        }
+
+        .data-table td {
+            font-weight: 500;
+        }
+
+        .data-table tr:nth-child(even) td {
+            background-color: #EEEEEE;
+        }
+
+        /* Tampilan Blok Warna Status */
+        .status-cell {
+            padding: 0 !important;
+            vertical-align: middle;
+        }
+
+        .status-block {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: transparent; 
+            min-height: 48px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .status-block:hover {
+            opacity: 0.85;
+        }
+
+        .status-block.aktif {
+            background-color: #4CD964; 
+        }
+
+        .status-block.nonaktif {
+            background-color: #FF4D4D; 
+        }
+
+        /* PAGINATION */
+        .pagination-container {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .page-btn {
+            min-width: 36px;
+            height: 36px;
+            padding: 0 10px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: #000;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .page-btn.active {
+            background-color: #A9CFFF;
+        }
+
+        .page-btn:hover:not(.active) {
+            background-color: #EBF3FF;
+        }
+
+        /* --- MODAL POP-UP TAMBAH TEKNISI --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center; align-items: center;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal-card {
+            background-color: #FFFFFF;
+            border: 2px solid #000;
+            border-radius: 12px;
+            width: 450px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .close-modal {
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #000;
+            background: none;
+            border: none;
+        }
+
+        .form-group { margin-bottom: 14px; }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #000;
+            margin-bottom: 4px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #000;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background-color: #E0E0E0;
+            color: #000;
+            padding: 8px 16px;
+            border: 1px solid #000;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            background-color: #1E50A2;
+            color: #FFF;
+            padding: 8px 16px;
+            border: 1px solid #000;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQo">
+            <span>ServiQo</span>
+        </div>
+        
+        <div class="menu-section">
+            <a href="dashboard_admin.html" class="menu-item">Dashboard</a>
+            <a href="omnichannel_inbox.html" class="menu-item">Omnichannel Inbox</a>
+            <a href="data_pelanggan.html" class="menu-item">Data Pelanggan</a>
+            <a href="tiket_servis.html" class="menu-item">Tiket Servis</a>
+            <a href="chatbot.html" class="menu-item">Chatbot</a>
+            <a href="data_teknisi.html" class="menu-item active">Data Teknisi</a>
+            <a href="daftar_suku_cadang.html" class="menu-item">Daftar Suku Cadang</a>
+            <a href="laporan.html" class="menu-item">Laporan</a>
+        </div>
+
+        <div class="sidebar-bottom">
+            <a href="profil_admin.html" class="menu-item">Profil</a>
+            <a href="informasi.html" class="menu-item">Informasi</a>
+            <a href="login_admin.html" class="menu-item" id="btnLogout">Keluar</a>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                
+                <div class="profile-info" onclick="window.location.href='profil_admin.html'">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span id="profileName">Admin</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-body">
+            
+            <!-- PAGE HEADER -->
+            <div class="page-header">
+                <h1>Data Teknisi</h1>
+                <button type="button" class="btn-add" id="openModalBtn">+ Tambah Teknisi</button>
+            </div>
+
+            <!-- SEARCH BAR -->
+            <div class="search-container">
+                <div class="search-box">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="searchTechnician" placeholder="Cari ID, nama, atau spesialisasi...">
+                </div>
+            </div>
+
+            <!-- TABEL DATA TEKNISI -->
+            <div class="table-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama</th>
+                            <th>No. Telepon</th>
+                            <th>Email</th>
+                            <th>Spesialisasi</th>
+                            <th>Status</th>
+                            <th>Tugas Aktif</th>
+                            <th>Maks. Tugas</th>
+                            <th>Selesai</th>
+                        </tr>
+                    </thead>
+                    <tbody id="technicianTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="pagination-container" id="paginationContainer"></div>
+
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP TAMBAH TEKNISI -->
+    <div class="modal-overlay" id="technicianModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Tambah Teknisi Baru</h2>
+                <button type="button" class="close-modal" id="closeModalBtn">×</button>
+            </div>
+            <form id="addTechnicianForm">
+                <div class="form-group">
+                    <label for="techId">ID Teknisi</label>
+                    <input type="text" id="techId" placeholder="TEC005" required>
+                </div>
+                <div class="form-group">
+                    <label for="techName">Nama Lengkap</label>
+                    <input type="text" id="techName" placeholder="Masukkan nama teknisi..." required>
+                </div>
+                <div class="form-group">
+                    <label for="techPhone">No. Telepon</label>
+                    <input type="tel" id="techPhone" placeholder="08xxxxxxxxxx" required>
+                </div>
+                <div class="form-group">
+                    <label for="techEmail">Email</label>
+                    <input type="email" id="techEmail" placeholder="nama@servicecenter.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="techSpec">Spesialisasi</label>
+                    <input type="text" id="techSpec" value="Laptop" required>
+                </div>
+                <div class="form-group">
+                    <label for="techStatus">Status</label>
+                    <select id="techStatus">
+                        <option value="Aktif">Aktif (Hijau)</option>
+                        <option value="Tidak Aktif">Tidak Aktif (Merah)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="techMax">Maksimal Tugas</label>
+                    <input type="number" id="techMax" value="10" min="1" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="cancelModalBtn">Batal</button>
+                    <button type="submit" class="btn-save">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <!-- SCRIPT FUNCTIONAL -->
+    <script>
+        let allTechnicians = [];
+        let filteredTechnicians = [];
+        let currentPage = 1;
+        const rowsPerPage = 4;
+
+        // Metadata default untuk teknisi dari data_dummy.js agar tampilan kolom lengkap
+        const defaultTechMeta = {
+            "raka@servicecenter.com": { id: "TEC001", hp: "081200000001", spesialisasi: "Laptop", status: "Aktif", tugasAktif: 8, maksTugas: 10, selesai: 6 },
+            "dimas@servicecenter.com": { id: "TEC002", hp: "081200000002", spesialisasi: "Laptop", status: "Aktif", tugasAktif: 8, maksTugas: 10, selesai: 8 },
+            "rizky@servicecenter.com": { id: "TEC003", hp: "081200000003", spesialisasi: "Laptop", status: "Aktif", tugasAktif: 10, maksTugas: 15, selesai: 10 },
+            "rehan@servicecenter.com": { id: "TEC004", hp: "081200000004", spesialisasi: "Laptop", status: "Tidak Aktif", tugasAktif: 5, maksTugas: 8, selesai: 3 }
+        };
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        function getAllTicketsIntegrated() {
+            if (typeof ServiQoDB !== "undefined") {
+                return ServiQoDB.getAllTickets();
+            }
+            const baseTiket = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.tiket)) ? DATA_SERVIQO.tiket : [];
+            const tiketTambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+            const tiketUpdates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+            const mapTiket = new Map();
+            [...tiketTambahan, ...baseTiket].forEach(t => {
+                if (!t || !t.id || mapTiket.has(t.id)) return;
+                mapTiket.set(t.id, { ...t, ...(tiketUpdates[t.id] || {}) });
+            });
+            return Array.from(mapTiket.values());
+        }
+
+        function renderNotifikasiAdmin() {
+            const notifList = document.getElementById("notifList");
+            if (!notifList) return;
+
+            const semuaTiket = getAllTicketsIntegrated();
+            const baseParts = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.sukuCadang)) ? DATA_SERVIQO.sukuCadang : [];
+            const tambahParts = JSON.parse(localStorage.getItem("sukuCadangTambahan")) || [];
+            const partUpdates = JSON.parse(localStorage.getItem("sukuCadangUpdates")) || {};
+            const semuaParts = [...tambahParts, ...baseParts].map((p, idx) => {
+                const pKey = p.id || `${p.idTiket}_${p.komponen}_${idx}`;
+                return { ...p, ...(partUpdates[pKey] || {}) };
+            });
+
+            const pendingParts = semuaParts.filter(p => (p.status || "").toLowerCase() === "menunggu persetujuan");
+            const tiketBaruList = semuaTiket.filter(t => ["tiket baru", "menunggu konfirmasi"].includes((t.status || "").toLowerCase()));
+
+            const itemsHtml = [];
+            tiketBaruList.slice(0, 2).forEach(t => {
+                itemsHtml.push(`
+                    <div class="notif-item" onclick="window.location.href='tiket_servis.html'">
+                        <strong>Tiket ${escapeHtml(t.id)}:</strong> ${escapeHtml(t.perangkat)} (${escapeHtml(t.keluhan)}) — status <em>${escapeHtml(t.status)}</em>.
+                    </div>
+                `);
+            });
+
+            pendingParts.slice(0, 2).forEach(p => {
+                itemsHtml.push(`
+                    <div class="notif-item" onclick="window.location.href='daftar_suku_cadang.html'">
+                        <strong>Suku Cadang ${escapeHtml(p.idTiket)}:</strong> ${escapeHtml(p.teknisi)} mengajukan ${escapeHtml(p.komponen)} (${p.jumlah}x).
+                    </div>
+                `);
+            });
+
+            if (itemsHtml.length === 0) {
+                itemsHtml.push(`<div class="notif-item" onclick="window.location.href='tiket_servis.html'"><strong>Sistem:</strong> Data teknisi aktif terpantau normal.</div>`);
+            }
+
+            notifList.innerHTML = itemsHtml.join("");
+        }
+
+        function loadTechniciansData() {
+            const dummyUsers = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.users)) ? DATA_SERVIQO.users : [];
+            const teknisiTambahan = JSON.parse(localStorage.getItem("teknisiTambahan")) || [];
+            const registeredUsers = JSON.parse(localStorage.getItem("registeredUsers")) || [];
+            const teknisiUpdates = JSON.parse(localStorage.getItem("teknisiUpdates")) || {};
+            const teknisiProfiles = JSON.parse(localStorage.getItem("teknisiProfiles")) || {};
+
+            const baseTiket = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.tiket)) ? DATA_SERVIQO.tiket : [];
+            const tiketTambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+            const tiketUpdates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+
+            const mergedMap = new Map();
+            let autoIndex = 1;
+
+            const rawTechs = [
+                ...dummyUsers.filter(u => u.role === "teknisi"),
+                ...teknisiTambahan,
+                ...registeredUsers.filter(u => u.role === "teknisi")
+            ];
+
+            rawTechs.forEach(t => {
+                const emailKey = (t.email || "").toLowerCase();
+                if (!emailKey || mergedMap.has(emailKey)) return;
+
+                const meta = defaultTechMeta[emailKey] || {};
+                const upd = teknisiUpdates[emailKey] || {};
+                const prof = teknisiProfiles[emailKey] || {};
+
+                const techId = t.id || meta.id || `TEC${String(autoIndex).padStart(3, "0")}`;
+                autoIndex++;
+
+                const namaFinal = prof.nama || upd.nama || t.nama || "Teknisi";
+                const hpFinal = prof.hp || prof.telepon || upd.hp || t.hp || t.telepon || meta.hp || "-";
+                const specFinal = prof.spesialisasi || upd.spesialisasi || t.spesialisasi || meta.spesialisasi || "Laptop";
+                const statusFinal = upd.status || t.status || meta.status || "Aktif";
+                const maksFinal = Number(upd.maksTugas ?? t.maksTugas ?? meta.maksTugas ?? 10);
+
+                let deltaAktif = 0;
+                let deltaSelesai = 0;
+
+                // Cek perubahan status pada tiket bawaan (DATA_SERVIQO.tiket)
+                baseTiket.forEach(bt => {
+                    const updTk = tiketUpdates[bt.id];
+                    if (!updTk) return;
+
+                    const mergedTk = { ...bt, ...updTk };
+                    const origTechEmail = (bt.teknisiEmail || "").toLowerCase();
+                    const origTechName = (bt.teknisiNama || bt.teknisi || "").toLowerCase();
+                    const wasAssigned = (origTechEmail && origTechEmail === emailKey) || (origTechName && namaFinal.toLowerCase().includes(origTechName));
+
+                    const nowTechEmail = (mergedTk.teknisiEmail || "").toLowerCase();
+                    const nowTechName = (mergedTk.teknisiNama || mergedTk.teknisi || "").toLowerCase();
+                    const isAssignedNow = (nowTechEmail && nowTechEmail === emailKey) || (nowTechName && namaFinal.toLowerCase().includes(nowTechName));
+
+                    const wasDone = (bt.status || "").toLowerCase() === "selesai";
+                    const isDoneNow = (mergedTk.status || "").toLowerCase() === "selesai";
+                    const isCancelledNow = (mergedTk.status || "").toLowerCase() === "dibatalkan";
+
+                    if (wasAssigned && isAssignedNow && !wasDone && isDoneNow) {
+                        deltaAktif -= 1;
+                        deltaSelesai += 1;
+                    } else if (!wasAssigned && isAssignedNow && !isCancelledNow) {
+                        if (isDoneNow) deltaSelesai += 1;
+                        else deltaAktif += 1;
+                    }
+                });
+
+                // Hitung tiket tambahan (tiketTambahan) yang ditugaskan ke teknisi ini
+                tiketTambahan.forEach(tk => {
+                    const mergedTk = { ...tk, ...(tiketUpdates[tk.id] || {}) };
+                    const tkTechEmail = (mergedTk.teknisiEmail || "").toLowerCase();
+                    const tkTechName = (mergedTk.teknisiNama || mergedTk.teknisi || "").toLowerCase();
+                    const isMatch = (tkTechEmail && tkTechEmail === emailKey) || (tkTechName && namaFinal.toLowerCase().includes(tkTechName));
+                    if (!isMatch) return;
+
+                    const st = (mergedTk.status || "").toLowerCase();
+                    if (st === "selesai") {
+                        deltaSelesai += 1;
+                    } else if (st !== "dibatalkan") {
+                        deltaAktif += 1;
+                    }
+                });
+
+                const baseAktif = Number(upd.tugasAktif ?? t.tugasAktif ?? meta.tugasAktif ?? 0);
+                const baseSelesai = Number(upd.selesai ?? t.selesai ?? meta.selesai ?? 0);
+
+                mergedMap.set(emailKey, {
+                    id: techId,
+                    nama: namaFinal,
+                    hp: hpFinal,
+                    email: prof.displayEmail || t.email,
+                    accountEmail: emailKey,
+                    spesialisasi: specFinal,
+                    status: statusFinal,
+                    tugasAktif: Math.max(0, baseAktif + deltaAktif),
+                    maksTugas: maksFinal,
+                    selesai: Math.max(0, baseSelesai + deltaSelesai)
+                });
+            });
+
+            allTechnicians = Array.from(mergedMap.values());
+        }
+
+        function toggleTechnicianStatus(accountEmail) {
+            const tech = allTechnicians.find(t => t.accountEmail === accountEmail);
+            if (!tech) return;
+
+            const isCurrentlyActive = (tech.status || "").toLowerCase() === "aktif";
+            const newStatus = isCurrentlyActive ? "Tidak Aktif" : "Aktif";
+
+            const teknisiUpdates = JSON.parse(localStorage.getItem("teknisiUpdates")) || {};
+            teknisiUpdates[accountEmail] = {
+                ...(teknisiUpdates[accountEmail] || {}),
+                status: newStatus
+            };
+            localStorage.setItem("teknisiUpdates", JSON.stringify(teknisiUpdates));
+
+            loadTechniciansData();
+            renderTechnicianTable();
+        }
+
+        function renderTechnicianTable() {
+            const tableBody = document.getElementById("technicianTableBody");
+            const paginationContainer = document.getElementById("paginationContainer");
+            const searchInput = document.getElementById("searchTechnician");
+
+            const keyword = (searchInput ? searchInput.value : "").toLowerCase().trim();
+            filteredTechnicians = allTechnicians.filter(t =>
+                t.id.toLowerCase().includes(keyword) ||
+                t.nama.toLowerCase().includes(keyword) ||
+                t.email.toLowerCase().includes(keyword) ||
+                t.spesialisasi.toLowerCase().includes(keyword)
+            );
+
+            // Tombol angka 1 & 2 selalu tampil berdampingan
+            const totalPages = Math.max(2, Math.ceil(filteredTechnicians.length / rowsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const pageItems = filteredTechnicians.slice(startIdx, startIdx + rowsPerPage);
+
+            if (pageItems.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="9" style="padding: 25px; color: #555;">Belum ada data teknisi di halaman ini.</td>
+                    </tr>
+                `;
+            } else {
+                tableBody.innerHTML = pageItems.map(t => {
+                    const isAktif = (t.status || "").toLowerCase() === "aktif";
+                    const statusClass = isAktif ? "aktif" : "nonaktif";
+                    const statusTitle = isAktif ? "Aktif (Klik untuk ubah)" : "Tidak Aktif (Klik untuk ubah)";
+
+                    return `
+                        <tr>
+                            <td>${escapeHtml(t.id)}</td>
+                            <td>${escapeHtml(t.nama)}</td>
+                            <td>${escapeHtml(t.hp)}</td>
+                            <td>${escapeHtml(t.email)}</td>
+                            <td>${escapeHtml(t.spesialisasi)}</td>
+                            <td class="status-cell">
+                                <div class="status-block ${statusClass}" title="${statusTitle}" onclick="toggleTechnicianStatus('${escapeHtml(t.accountEmail)}')"></div>
+                            </td>
+                            <td>${t.tugasAktif}</td>
+                            <td>${t.maksTugas}</td>
+                            <td>${t.selesai}</td>
+                        </tr>
+                    `;
+                }).join("");
+            }
+
+            // Render tombol pagination (< 1 2 >)
+            let pagHtml = `<a href="#" class="page-btn" data-page="${currentPage - 1}"><</a>`;
+            for (let p = 1; p <= totalPages; p++) {
+                pagHtml += `<a href="#" class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">${p}</a>`;
+            }
+            pagHtml += `<a href="#" class="page-btn" data-page="${currentPage + 1}">></a>`;
+            paginationContainer.innerHTML = pagHtml;
+
+            paginationContainer.querySelectorAll(".page-btn").forEach(btn => {
+                btn.addEventListener("click", function(e) {
+                    e.preventDefault();
+                    const targetPage = parseInt(this.getAttribute("data-page"), 10);
+                    if (targetPage >= 1 && targetPage <= totalPages && targetPage !== currentPage) {
+                        currentPage = targetPage;
+                        renderTechnicianTable();
+                    }
+                });
+            });
+        }
+
+        function getNextTechnicianId() {
+            let maxNum = 0;
+            allTechnicians.forEach(t => {
+                const num = parseInt(String(t.id || "").replace(/[^\d]/g, ""), 10);
+                if (!isNaN(num) && num > maxNum) maxNum = num;
+            });
+            return `TEC${String(maxNum + 1).padStart(3, "0")}`;
+        }
+
+        // 1. Cek sesi login admin
+        const userLogin = JSON.parse(localStorage.getItem("userLogin"));
+        if (!userLogin || userLogin.role !== "admin") {
+            alert("Silakan login terlebih dahulu sebagai Admin.");
+            window.location.href = "login_admin.html";
+        } else {
+            const emailKey = (userLogin.accountEmail || userLogin.email || "admin@gmail.com").toLowerCase();
+            const adminProfiles = JSON.parse(localStorage.getItem("adminProfiles")) || {};
+            const extraProfile = adminProfiles[emailKey] || {};
+            const namaAdmin = extraProfile.nama || userLogin.nama || "Admin";
+
+            document.getElementById("profileName").textContent = namaAdmin;
+            renderNotifikasiAdmin();
+            loadTechniciansData();
+            renderTechnicianTable();
+        }
+
+        // 2. Dropdown Lonceng Notifikasi
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // 3. Live Search
+        const searchInput = document.getElementById('searchTechnician');
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                currentPage = 1;
+                renderTechnicianTable();
+            });
+        }
+
+        // 4. Modal Pop-up Tambah Teknisi & Simpan ke localStorage
+        const modal = document.getElementById('technicianModal');
+        const openModalBtn = document.getElementById('openModalBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const addTechnicianForm = document.getElementById('addTechnicianForm');
+
+        function openModal() {
+            document.getElementById('techId').value = getNextTechnicianId();
+            document.getElementById('techSpec').value = "Laptop";
+            document.getElementById('techMax').value = 10;
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+            addTechnicianForm.reset();
+            document.getElementById('techSpec').value = "Laptop";
+        }
+
+        openModalBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        cancelModalBtn.addEventListener('click', closeModal);
+
+        window.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        addTechnicianForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('techId').value.trim().toUpperCase();
+            const name = document.getElementById('techName').value.trim();
+            const phone = document.getElementById('techPhone').value.trim();
+            const email = document.getElementById('techEmail').value.trim();
+            const spec = document.getElementById('techSpec').value.trim();
+            const status = document.getElementById('techStatus').value;
+            const maxTask = parseInt(document.getElementById('techMax').value, 10) || 10;
+
+            const emailExist = allTechnicians.some(t => t.email.toLowerCase() === email.toLowerCase() || t.accountEmail === email.toLowerCase());
+            if (emailExist) {
+                alert("Email teknisi sudah terdaftar!");
+                return;
+            }
+
+            const idExist = allTechnicians.some(t => t.id.toUpperCase() === id);
+            if (idExist) {
+                alert("ID Teknisi sudah digunakan! Silakan gunakan ID lain.");
+                return;
+            }
+
+            const teknisiTambahan = JSON.parse(localStorage.getItem("teknisiTambahan")) || [];
+            teknisiTambahan.push({
+                id: id,
+                nama: name,
+                hp: phone,
+                telepon: phone,
+                email: email,
+                password: "teknisi123",
+                role: "teknisi",
+                spesialisasi: spec,
+                status: status,
+                tugasAktif: 0,
+                maksTugas: maxTask,
+                selesai: 0
+            });
+            localStorage.setItem("teknisiTambahan", JSON.stringify(teknisiTambahan));
+
+            loadTechniciansData();
+            currentPage = Math.ceil(allTechnicians.length / rowsPerPage);
+            renderTechnicianTable();
+            closeModal();
+            alert(`Teknisi ${name} (${id}) berhasil ditambahkan!`);
+        });
+
+        // 5. Tombol Logout
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) {
+            btnLogout.addEventListener("click", function() {
+                localStorage.removeItem("userLogin");
+            });
+        }
+    </script>
+</body>
+</html>
