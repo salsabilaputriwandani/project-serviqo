@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Buat Permintaan Service</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #EBF3FF;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: #FFFFFF;
+            padding: 30px 20px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .logo img {
+            width: 50px;
+            height: auto;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .menu-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .menu-item.active {
+            background-color: #60AFFF;
+            color: #000;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #000;
+            margin-bottom: 30px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover {
+            background-color: #EBF3FF;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* HEADER */
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #000;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #333;
+        }
+
+        /* --- FORM STYLES --- */
+        .form-section {
+            background-color: #FFFFFF;
+            border: 2px solid #000;
+            border-radius: 12px;
+            padding: 25px 30px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #000;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #000;
+        }
+
+        .input-control {
+            width: 100%;
+            background-color: #B3D9FF;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 15px;
+            font-size: 14px;
+            color: #000;
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .input-control::placeholder {
+            color: #555;
+        }
+
+        textarea.input-control {
+            resize: none;
+            height: 100px;
+        }
+
+        .upload-area {
+            background-color: #B3D9FF;
+            border-radius: 8px;
+            padding: 30px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .upload-area:hover {
+            background-color: #9BCBFF;
+        }
+
+        .btn-submit-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+
+        .btn-submit {
+            background-color: #1E4E8C;
+            color: #FFF;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-submit:hover {
+            background-color: #153866;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQo">
+            <span>ServiQo</span>
+        </div>
+        
+        <a href="dashboard_customer.html" class="menu-item">Dashboard</a>
+        <a href="buat_permintaan.html" class="menu-item active">Buat Permintaan Service</a>
+        <a href="tiket_saya.html" class="menu-item">Tiket Saya</a>
+        <a href="Produk&Layanan.html" class="menu-item">Produk & Layanan</a>
+        <a href="riwayat_service.html" class="menu-item">Riwayat Service</a>
+        <a href="chat.html" class="menu-item">Chat</a>
+        <a href="profile.html" class="menu-item">Profile</a>
+
+        <a href="login_customer.html" class="menu-item logout" id="btnLogout">Keluar</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                
+                <div class="profile-info" onclick="window.location.href='profile.html'">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span id="profileName">Customer</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header">
+            <h1>Buat Permintaan Service</h1>
+            <p>Isi form berikut untuk mengajukan permintaan servis perangkat Anda.</p>
+        </div>
+
+        <form id="formPermintaan">
+            <div class="form-section">
+                <div class="section-title">Informasi Perangkat</div>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="jenisPerangkat">Jenis Perangkat</label>
+                        <select id="jenisPerangkat" class="input-control">
+                            <option value="">Pilih perangkat</option>
+                            <option value="Laptop">Laptop</option>
+                            <option value="MacBook">MacBook</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="merkPerangkat">Merk</label>
+                        <input type="text" id="merkPerangkat" class="input-control" placeholder="Masukkan merk (contoh: Asus, Acer, Apple)">
+                    </div>
+                    <div class="input-group">
+                        <label for="modelPerangkat">Model</label>
+                        <input type="text" id="modelPerangkat" class="input-control" placeholder="Masukkan model (contoh: ROG, MacBook Air)">
+                    </div>
+                    <div class="input-group">
+                        <label for="serialPerangkat">IMEI / Serial Number</label>
+                        <input type="text" id="serialPerangkat" class="input-control" placeholder="Masukkan nomor IMEI / Serial (opsional)">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="section-title">Keluhan / Masalah</div>
+                <div class="input-group">
+                    <textarea id="keluhanPerangkat" class="input-control" placeholder="Jelaskan keluhan atau masalah yang terjadi"></textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="section-title">Upload Foto (opsional)</div>
+                <label class="upload-area" for="uploadImage">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span id="uploadText">Drag & drop file di sini atau klik untuk memilih<br><small style="color: #666;">Format: JPG, PNG (maks. 5MB)</small></span>
+                </label>
+                <input type="file" id="uploadImage" accept="image/jpeg, image/png" style="display: none;">
+            </div>
+
+            <div class="btn-submit-container">
+                <button type="submit" class="btn-submit">Kirim Permintaan</button>
+            </div>
+        </form>
+
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <script>
+        function bukaDetailTiket(ticketId) {
+            localStorage.setItem("selectedTicketId", ticketId);
+            window.location.href = "tiket_saya.html";
+        }
+
+        // 1. Cek sesi login di localStorage
+        const userLogin = JSON.parse(localStorage.getItem("userLogin"));
+        let activeCustomerProfile = {};
+
+        if (!userLogin || userLogin.role !== "customer") {
+            alert("Silakan login terlebih dahulu sebagai Customer.");
+            window.location.href = "login_customer.html";
+        } else {
+            const accountEmail = (userLogin.accountEmail || userLogin.email || "").toLowerCase();
+            const customerProfiles = JSON.parse(localStorage.getItem("customerProfiles")) || {};
+            activeCustomerProfile = customerProfiles[accountEmail] || {};
+            const namaCustomer = activeCustomerProfile.nama || userLogin.nama || "Customer";
+
+            // Tampilkan nama customer di topbar
+            document.getElementById("profileName").textContent = namaCustomer;
+
+            // Ambil semua tiket terintegrasi milik customer
+            let semuaTiket = [];
+            if (typeof ServiQoDB !== "undefined") {
+                semuaTiket = ServiQoDB.getAllTickets();
+            } else {
+                const base = (typeof DATA_SERVIQO !== "undefined" && DATA_SERVIQO.tiket) ? DATA_SERVIQO.tiket : [];
+                const tambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+                const updates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+                semuaTiket = [...tambahan, ...base].map(t => ({ ...t, ...(updates[t.id] || {}) }));
+            }
+
+            const tiketSaya = semuaTiket.filter(t => {
+                const tEmail = (t.customerEmail || "").toLowerCase();
+                return tEmail === accountEmail ||
+                       (userLogin.email && tEmail === userLogin.email.toLowerCase()) ||
+                       (userLogin.id && t.customerId === userLogin.id);
+            });
+
+            const notifList = document.getElementById("notifList");
+            if (tiketSaya.length === 0) {
+                notifList.innerHTML = `<div class="notif-item">Belum ada notifikasi baru.</div>`;
+            } else {
+                notifList.innerHTML = tiketSaya.slice(0, 3).map(t => `
+                    <div class="notif-item" onclick="bukaDetailTiket('${t.id}')">
+                        <strong>Tiket ${t.id}:</strong> Status perangkat (${t.perangkat}) saat ini <em>${t.status}</em>.
+                    </div>
+                `).join("");
+            }
+        }
+
+        // 2. Proses Submit Permintaan Servis ke Database Terpusat
+        const formPermintaan = document.getElementById("formPermintaan");
+        if (formPermintaan) {
+            formPermintaan.addEventListener("submit", function(e) {
+                e.preventDefault();
+
+                const jenis = document.getElementById("jenisPerangkat").value.trim();
+                const merk = document.getElementById("merkPerangkat").value.trim();
+                const model = document.getElementById("modelPerangkat").value.trim();
+                const serial = document.getElementById("serialPerangkat").value.trim();
+                const keluhan = document.getElementById("keluhanPerangkat").value.trim();
+
+                if (!jenis || !merk || !keluhan) {
+                    alert("Harap lengkapi Jenis Perangkat, Merk, dan Keluhan terlebih dahulu.");
+                    return;
+                }
+
+                const namaPerangkat = `${jenis} ${merk} ${model}`.trim();
+                const keluhanLengkap = serial ? `${keluhan} (SN/IMEI: ${serial})` : keluhan;
+                const accountEmail = (userLogin.accountEmail || userLogin.email || "elisya359@gmail.com").toLowerCase();
+                const namaCustomer = activeCustomerProfile.nama || userLogin.nama || "Elisya Dwi Agustin";
+                const telpCustomer = activeCustomerProfile.telepon || activeCustomerProfile.hp || userLogin.hp || "08816716281";
+
+                let createdTicket = null;
+
+                if (typeof ServiQoDB !== "undefined") {
+                    createdTicket = ServiQoDB.addTicket({
+                        customerId: userLogin.id || "CUST001",
+                        customerNama: namaCustomer,
+                        pelanggan: namaCustomer,
+                        customerUsername: userLogin.username || "elisya",
+                        customerEmail: accountEmail,
+                        customerTelepon: telpCustomer,
+                        perangkat: namaPerangkat,
+                        serialNumber: serial,
+                        keluhan: keluhanLengkap,
+                        status: "Menunggu konfirmasi"
+                    });
+                } else {
+                    const base = (typeof DATA_SERVIQO !== "undefined" && DATA_SERVIQO.tiket) ? DATA_SERVIQO.tiket : [];
+                    const tiketTambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+                    let maxNum = 1028;
+                    [...base, ...tiketTambahan].forEach(t => {
+                        const n = parseInt(String(t.id || "").replace(/[^\d]/g, ""), 10);
+                        if (!isNaN(n) && n > maxNum) maxNum = n;
+                    });
+                    const idTiketBaru = `#${maxNum + 1}`;
+                    const tanggalHariIni = new Date().toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric"
+                    });
+
+                    createdTicket = {
+                        id: idTiketBaru,
+                        customerId: userLogin.id || "CUST001",
+                        tanggal: tanggalHariIni,
+                        perangkat: namaPerangkat,
+                        serialNumber: serial,
+                        keluhan: keluhanLengkap,
+                        status: "Menunggu konfirmasi",
+                        prioritas: "Sedang",
+                        customerEmail: accountEmail,
+                        customerNama: namaCustomer,
+                        pelanggan: namaCustomer,
+                        customerTelepon: telpCustomer,
+                        teknisiId: "TEC001",
+                        teknisiEmail: "ifynuraini@gmail.com",
+                        teknisiNama: "Nur Aini",
+                        teknisi: "Nur Aini"
+                    };
+
+                    tiketTambahan.unshift(createdTicket);
+                    localStorage.setItem("tiketTambahan", JSON.stringify(tiketTambahan));
+                }
+
+                if (createdTicket && createdTicket.id) {
+                    localStorage.setItem("selectedTicketId", createdTicket.id);
+                    alert(`Permintaan servis berhasil dikirim!\nNomor Tiket Anda: ${createdTicket.id}`);
+                } else {
+                    alert("Permintaan servis berhasil dikirim!");
+                }
+
+                window.location.href = "tiket_saya.html";
+            });
+        }
+
+        // 3. Tombol Logout (Hapus sesi di localStorage)
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) {
+            btnLogout.addEventListener("click", function() {
+                localStorage.removeItem("userLogin");
+            });
+        }
+
+        // 4. Dropdown Notifikasi
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // 5. Menampilkan nama file gambar yang diupload
+        const uploadImage = document.getElementById('uploadImage');
+        const uploadText = document.getElementById('uploadText');
+
+        if (uploadImage) {
+            uploadImage.addEventListener('change', function() {
+                if (this.files && this.files.length > 0) {
+                    uploadText.innerHTML = `File terpilih: <strong style="color: #1E4E8C;">${this.files[0].name}</strong>`;
+                } else {
+                    uploadText.innerHTML = 'Drag & drop file di sini atau klik untuk memilih<br><small style="color: #666;">Format: JPG, PNG (maks. 5MB)</small>';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

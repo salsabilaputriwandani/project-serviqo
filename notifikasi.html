@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Notifikasi & Pengaturan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #EBF3FF;
+            min-height: 100vh;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: #FFFFFF;
+            padding: 30px 20px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .logo img {
+            width: 50px;
+            height: auto;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .menu-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .menu-item.active {
+            background-color: #60AFFF;
+            color: #000;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover {
+            background-color: #EBF3FF;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* --- HALAMAN NOTIFIKASI --- */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #000;
+            text-decoration: none;
+            margin-bottom: 15px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .page-header {
+            margin-bottom: 20px;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .card-box {
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        /* Toggle Rows */
+        .notif-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .notif-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .notif-label {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .notif-label svg {
+            fill: #000;
+            width: 28px;
+            height: 28px;
+        }
+
+        /* Custom Toggle Switch (Hitam) */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 54px;
+            height: 30px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            border-radius: 34px;
+            transition: .4s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            border-radius: 50%;
+            transition: .4s;
+        }
+
+        input:checked + .slider {
+            background-color: #000;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Pengaturan Akun Form */
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 15px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            background-color: #F5F5F5;
+            border: 1px solid #000;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+            color: #000;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+        }
+        
+        select.form-control {
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23000000%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px top 50%;
+            background-size: 12px auto;
+            cursor: pointer;
+        }
+
+        .btn-blue {
+            background-color: #1E4E8C;
+            color: #FFF;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-blue:hover {
+            background-color: #153866;
+        }
+
+        .align-right {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQo">
+            <span>ServiQo</span>
+        </div>
+        
+        <a href="dashboard_customer.html" class="menu-item">Dashboard</a>
+        <a href="buat_permintaan.html" class="menu-item">Buat Permintaan Service</a>
+        <a href="tiket_saya.html" class="menu-item">Tiket Saya</a>
+        <a href="Produk&Layanan.html" class="menu-item">Produk & Layanan</a>
+        <a href="riwayat_service.html" class="menu-item">Riwayat Service</a>
+        <a href="chat.html" class="menu-item">Chat</a>
+        <a href="profile.html" class="menu-item active">Profile</a>
+
+        <a href="login_customer.html" class="menu-item logout" id="btnLogout">Keluar</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="topbar">
+            <div class="user-info">
+                <!-- Fitur Lonceng Dropdown di Topbar -->
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                
+                <div class="profile-info" onclick="window.location.href='profile.html'">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span id="profileName">Customer</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Kembali ke Profil Saya -->
+        <a href="profile.html" class="back-link">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Kembali ke Profil Saya
+        </a>
+
+        <div class="page-header">
+            <h1>Notifikasi</h1>
+        </div>
+
+        <!-- Box Toggles Notifikasi -->
+        <div class="card-box" style="padding: 30px 40px;">
+            <div class="notif-row">
+                <div class="notif-label">
+                    <svg viewBox="0 0 24 24"><path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.36 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.63 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16Z"/></svg>
+                    Notifikasi tiket baru
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="notifTiketBaru" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="notif-row">
+                <div class="notif-label">
+                    <svg viewBox="0 0 24 24"><path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.36 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.63 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16Z"/></svg>
+                    Update status sevice
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="notifUpdateStatus" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="notif-row">
+                <div class="notif-label">
+                    <svg viewBox="0 0 24 24"><path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.36 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.63 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16Z"/></svg>
+                    Pesan dari admin
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="notifPesanAdmin" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="notif-row">
+                <div class="notif-label">
+                    <svg viewBox="0 0 24 24"><path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22ZM18 16V11C18 7.93 16.36 5.36 13.5 4.68V4C13.5 3.17 12.83 2.5 12 2.5C11.17 2.5 10.5 3.17 10.5 4V4.68C7.63 5.36 6 7.92 6 11V16L4 18V19H20V18L18 16Z"/></svg>
+                    Pengingat pembayaran
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="notifPengingatBayar" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Box Pengaturan Akun -->
+        <div class="card-box" style="padding: 20px 30px;">
+            <div class="card-title">Pengaturan Akun</div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="selectBahasa">Bahasa</label>
+                    <select id="selectBahasa" class="form-control">
+                        <option value="ID" selected>Indonesia</option>
+                        <option value="EN">English</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="selectZonaWaktu">Zona Waktu</label>
+                    <select id="selectZonaWaktu" class="form-control">
+                        <option value="WIB" selected>WIB (GMT+7)</option>
+                        <option value="WITA">WITA (GMT+8)</option>
+                        <option value="WIT">WIT (GMT+9)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="align-right">
+                <button type="button" class="btn-blue" id="btnSimpanPengaturan">Simpan</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <!-- Script Fungsional -->
+    <script>
+        function bukaDetailTiket(ticketId) {
+            localStorage.setItem("selectedTicketId", ticketId);
+            window.location.href = `detail_tiket.html?id=${encodeURIComponent(ticketId.replace("#", ""))}`;
+        }
+
+        // 1. Cek sesi login di localStorage
+        const userLogin = JSON.parse(localStorage.getItem("userLogin"));
+
+        if (!userLogin || userLogin.role !== "customer") {
+            alert("Silakan login terlebih dahulu sebagai Customer.");
+            window.location.href = "login_customer.html";
+        } else {
+            const baseKey = (userLogin.accountEmail || userLogin.email || "").toLowerCase();
+            const currentKey = (userLogin.email || baseKey).toLowerCase();
+            const savedProfiles = JSON.parse(localStorage.getItem("customerProfiles")) || {};
+            const extraProfile = savedProfiles[baseKey] || savedProfiles[currentKey] || {};
+            const namaTampil = extraProfile.nama || userLogin.nama || "Customer";
+
+            // Tampilkan nama customer di topbar
+            document.getElementById("profileName").textContent = namaTampil;
+
+            // Ambil seluruh tiket terintegrasi (DATA_SERVIQO + tiketTambahan + tiketUpdates)
+            let semuaTiket = [];
+            if (typeof ServiQoDB !== "undefined") {
+                semuaTiket = ServiQoDB.getAllTickets();
+            } else {
+                const base = (typeof DATA_SERVIQO !== "undefined" && DATA_SERVIQO.tiket) ? DATA_SERVIQO.tiket : [];
+                const tambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+                const updates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+                semuaTiket = [...tambahan, ...base].map(t => ({ ...t, ...(updates[t.id] || {}) }));
+            }
+
+            // Render Notifikasi Lonceng sesuai tiket aktif milik user
+            const tiketSaya = semuaTiket.filter(t => {
+                const tEmail = (t.customerEmail || "").toLowerCase();
+                const s = (t.status || "").toLowerCase();
+                const isMilikCustomer =
+                    tEmail === baseKey ||
+                    tEmail === currentKey ||
+                    (userLogin.id && t.customerId === userLogin.id);
+                return isMilikCustomer && s !== "selesai" && !s.includes("batal");
+            });
+
+            const notifList = document.getElementById("notifList");
+            if (tiketSaya.length === 0) {
+                notifList.innerHTML = `<div class="notif-item">Belum ada notifikasi baru.</div>`;
+            } else {
+                notifList.innerHTML = tiketSaya.slice(0, 3).map(t => `
+                    <div class="notif-item" onclick="bukaDetailTiket('${t.id}')">
+                        <strong>Tiket ${t.id}:</strong> Status perangkat (${t.perangkat}) saat ini <em>${t.status}</em>.
+                    </div>
+                `).join("");
+            }
+
+            // 2. Muat pengaturan notifikasi & akun yang tersimpan di localStorage
+            const allSettings = JSON.parse(localStorage.getItem("notifSettings")) || {};
+            const userSettings = allSettings[baseKey] || allSettings[currentKey] || {
+                tiketBaru: true,
+                updateStatus: true,
+                pesanAdmin: true,
+                pengingatBayar: true,
+                bahasa: "ID",
+                zonaWaktu: "WIB"
+            };
+
+            const elTiketBaru = document.getElementById("notifTiketBaru");
+            const elUpdateStatus = document.getElementById("notifUpdateStatus");
+            const elPesanAdmin = document.getElementById("notifPesanAdmin");
+            const elPengingatBayar = document.getElementById("notifPengingatBayar");
+            const elBahasa = document.getElementById("selectBahasa");
+            const elZonaWaktu = document.getElementById("selectZonaWaktu");
+
+            elTiketBaru.checked = userSettings.tiketBaru;
+            elUpdateStatus.checked = userSettings.updateStatus;
+            elPesanAdmin.checked = userSettings.pesanAdmin;
+            elPengingatBayar.checked = userSettings.pengingatBayar;
+            elBahasa.value = userSettings.bahasa;
+            elZonaWaktu.value = userSettings.zonaWaktu;
+
+            function saveUserSettings() {
+                const updatedAll = JSON.parse(localStorage.getItem("notifSettings")) || {};
+                const settingsPayload = {
+                    tiketBaru: elTiketBaru.checked,
+                    updateStatus: elUpdateStatus.checked,
+                    pesanAdmin: elPesanAdmin.checked,
+                    pengingatBayar: elPengingatBayar.checked,
+                    bahasa: elBahasa.value,
+                    zonaWaktu: elZonaWaktu.value
+                };
+                updatedAll[baseKey] = settingsPayload;
+                updatedAll[currentKey] = settingsPayload;
+                localStorage.setItem("notifSettings", JSON.stringify(updatedAll));
+            }
+
+            // Simpan otomatis saat toggle switch digeser
+            [elTiketBaru, elUpdateStatus, elPesanAdmin, elPengingatBayar].forEach(toggle => {
+                toggle.addEventListener("change", saveUserSettings);
+            });
+
+            // Simpan pengaturan akun saat tombol Simpan diklik
+            const btnSimpanPengaturan = document.getElementById("btnSimpanPengaturan");
+            if (btnSimpanPengaturan) {
+                btnSimpanPengaturan.addEventListener("click", function() {
+                    saveUserSettings();
+                    alert("Pengaturan notifikasi dan akun berhasil disimpan!");
+                });
+            }
+        }
+
+        // 3. Fungsional Lonceng Dropdown
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // 4. Tombol Logout
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) {
+            btnLogout.addEventListener("click", function() {
+                localStorage.removeItem("userLogin");
+            });
+        }
+    </script>
+</body>
+</html>
