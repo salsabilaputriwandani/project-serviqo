@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Persetujuan Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #E2EFFC; 
+            min-height: 100vh;
+            color: #000;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background-color: #FFFFFF;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar::-webkit-scrollbar { display: none; }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 25px 20px;
+            font-size: 26px;
+            font-weight: 700;
+            color: #000;
+        }
+        
+        .logo img {
+            width: 45px;
+            height: auto;
+        }
+
+        .menu-section { padding: 10px 15px; flex: 1; }
+
+        .menu-item {
+            display: block;
+            padding: 12px 15px;
+            margin-bottom: 5px; 
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .menu-item:hover { background-color: #EBF3FF; }
+        
+        .menu-item.active {
+            background-color: #60AFFF; 
+            color: #000;
+            font-weight: 700;
+        }
+
+        .sidebar-bottom { padding: 10px 15px; border-top: 1px solid #ddd; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px 40px;
+            background-color: #FFFFFF;
+            border-bottom: 2px solid #000;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 320px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show { display: block; }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover { background-color: #EBF3FF; }
+        .notif-item:last-child { border-bottom: none; }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* CONTENT PADDING */
+        .content-body { padding: 30px 40px; }
+
+        /* BACK LINK & HEADER */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 600;
+            color: #000;
+            text-decoration: none;
+            margin-bottom: 25px;
+        }
+
+        .back-link:hover { text-decoration: underline; }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        /* CARDS STYLING */
+        .card {
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #000;
+        }
+
+        .card-blue {
+            background-color: #9BC6F7;
+        }
+
+        .card-white {
+            background-color: #FFFFFF;
+        }
+
+        .card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .info-row {
+            display: flex;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .info-row .label {
+            width: 210px;
+            flex-shrink: 0;
+        }
+
+        .info-row .colon {
+            margin-right: 10px;
+        }
+
+        /* STATUS BADGE */
+        .status-badge {
+            background-color: #D3F1B2;
+            color: #E74C3C;
+            border: 1px solid #000;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-badge.approved {
+            background-color: #C2E5A9;
+            color: #1E6B2B;
+        }
+
+        .status-badge.rejected {
+            background-color: #FADBD8;
+            color: #922B21;
+        }
+        
+        .status-badge .icon-info {
+            background-color: #000;
+            color: #FFF;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-family: serif;
+        }
+
+        /* CATATAN TEKNISI */
+        .notes-textarea {
+            width: 100%;
+            min-height: 120px;
+            background-color: #F8F5F5;
+            border: none;
+            border-radius: 6px;
+            padding: 15px;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 15px;
+            outline: none;
+        }
+        
+        .notes-textarea::placeholder { color: #888; }
+
+        .btn-update {
+            background-color: #1F5FA6;
+            color: #FFF;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            float: right;
+            transition: 0.2s;
+        }
+
+        .btn-update:hover { background-color: #164882; }
+        
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+
+        /* BOTTOM ACTION BUTTON */
+        .action-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+            margin-bottom: 40px;
+        }
+
+        .btn-progress {
+            background-color: #1F5FA6;
+            color: #FFF;
+            text-decoration: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn-progress:hover { background-color: #164882; }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQo">
+            <span>ServiQo</span>
+        </div>
+        
+        <div class="menu-section">
+            <a href="dashboard_teknisi.html" class="menu-item">Dashboard</a>
+            <a href="tugas_servis.html" class="menu-item active">Tugas Servis</a>
+            <a href="quality_control.html" class="menu-item">Quality Control</a>
+            <a href="riwayat_servis.html" class="menu-item">Riwayat Servis</a>
+            <a href="pengadaan_suku_cadang.html" class="menu-item">Pengadaan Suku Cadang</a>
+            <a href="profile_teknisi.html" class="menu-item">Profile</a>
+        </div>
+
+        <div class="sidebar-bottom">
+            <a href="login_teknisi.html" class="menu-item" id="btnLogout">Keluar</a>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                
+                <div class="profile-info" onclick="window.location.href='profile_teknisi.html'" title="Lihat Profil">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span id="profileName">Teknisi</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTENT BODY -->
+        <div class="content-body">
+            
+            <a href="detail_tiket_diagnosis.html" id="btnBackDetail" class="back-link">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                Kembali ke Detail Tiket
+            </a>
+
+            <h1 class="page-title" id="pageTitle">Persetujuan Customer - Tiket -</h1>
+
+            <!-- CARD DATA PELANGGAN (BIRU) -->
+            <div class="card card-blue">
+                <h3 id="cardCustHeading">Data Pelanggan</h3>
+                <div class="info-row">
+                    <span class="label">Nama Pelanggan</span>
+                    <span class="colon">:</span> 
+                    <span id="persetujuanCustNama">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Hasil Diagnosis</span>
+                    <span class="colon">:</span> 
+                    <span id="persetujuanDiagnosis">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Tindakan yang Disarankan</span>
+                    <span class="colon">:</span> 
+                    <span id="persetujuanTindakan">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Estimasi Biaya</span>
+                    <span class="colon">:</span> 
+                    <span id="persetujuanBiaya">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Estimasi Waktu</span>
+                    <span class="colon">:</span> 
+                    <span id="persetujuanWaktu">-</span>
+                </div>
+            </div>
+
+            <!-- CARD STATUS PERSETUJUAN (PUTIH) -->
+            <div class="card card-white">
+                <h3>Status Persetujuan Customer</h3>
+                <div class="info-row" style="align-items: center;">
+                    <span class="label" style="width: auto; margin-right: 15px;">Status</span>
+                    <span class="colon">:</span> 
+                    <div class="status-badge" id="statusBadgePersetujuan">
+                        <span class="icon-info">i</span> <span id="statusTextPersetujuan">-</span>
+                    </div>
+                </div>
+                <div class="info-row" style="margin-top: 8px;">
+                    <span id="waktuKirimText">Dikirim ke customer pada : -</span>
+                </div>
+            </div>
+
+            <!-- CARD CATATAN TEKNISI (BIRU) -->
+            <div class="card card-blue clearfix">
+                <h3>Catatan Teknisi (Opsional)</h3>
+                <textarea id="catatanPersetujuan" class="notes-textarea" placeholder="Tulis catatan tambahan..."></textarea>
+                <button type="button" class="btn-update" onclick="perbaruiCatatan()">Perbarui Catatan</button>
+            </div>
+
+            <!-- TOMBOL LIHAT PROGRESS -->
+            <div class="action-container">
+                <a href="progres_perbaikan.html" id="btnLihatProgress" class="btn-progress">Lihat Progress Perbaikan</a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <!-- SCRIPT DINAMIS PERSETUJUAN CUSTOMER -->
+    <script>
+        let currentTiket = null;
+
+        function escapeHtml(text) {
+            const entities = {
+                "&": "amp",
+                "<": "lt",
+                ">": "gt",
+                '"': "quot",
+                "'": "#39"
+            };
+            return String(text == null ? "" : text).replace(/[&<>"']/g, ch => "&" + entities[ch] + ";");
+        }
+
+        function getAllTicketsIntegrated() {
+            if (typeof ServiQoDB !== "undefined" && typeof ServiQoDB.getAllTickets === "function") {
+                return ServiQoDB.getAllTickets();
+            }
+            const baseTiket = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.tiket)) ? DATA_SERVIQO.tiket : [];
+            const tiketTambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+            const tiketUpdates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+
+            const mapTiket = new Map();
+            [...tiketTambahan, ...baseTiket].forEach(t => {
+                if (!t || !t.id || mapTiket.has(t.id)) return;
+                mapTiket.set(t.id, { ...t, ...(tiketUpdates[t.id] || {}) });
+            });
+            return Array.from(mapTiket.values());
+        }
+
+        function getAllPartRequestsIntegrated() {
+            const baseParts = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.sukuCadang)) ? DATA_SERVIQO.sukuCadang : [];
+            const tambahParts = JSON.parse(localStorage.getItem("sukuCadangTambahan")) || [];
+            const partUpdates = JSON.parse(localStorage.getItem("sukuCadangUpdates")) || {};
+
+            return [...tambahParts, ...baseParts].map((p, idx) => {
+                const pKey = p.id || `${p.idTiket}_${p.komponen}_${idx}`;
+                return { ...p, ...(partUpdates[pKey] || {}) };
+            });
+        }
+
+        function isTiketMilikTeknisi(t, validNames, validEmails) {
+            const namaT = (t.teknisiNama || t.teknisi || "").trim().toLowerCase();
+            const emailT = (t.teknisiEmail || "").trim().toLowerCase();
+            return (emailT && validEmails.has(emailT)) ||
+                   (namaT && validNames.has(namaT));
+        }
+
+        function isTiketBelumDitugaskan(t) {
+            const namaT = (t.teknisiNama || t.teknisi || "").trim().toLowerCase();
+            const emailT = (t.teknisiEmail || "").trim().toLowerCase();
+            return !emailT && (!namaT || namaT === "-" || namaT === "belum ditugaskan" || namaT === "belum ada");
+        }
+
+        function isPermintaanMilikTeknisi(p, validNames, validEmails) {
+            const namaP = (p.teknisi || p.teknisiNama || "").trim().toLowerCase();
+            const emailP = (p.teknisiEmail || "").trim().toLowerCase();
+            return (emailP && validEmails.has(emailP)) ||
+                   (namaP && validNames.has(namaP));
+        }
+
+        function simpanTiketTerpilih(tiketId) {
+            if (!tiketId) return;
+            localStorage.setItem("selectedTiketId", tiketId);
+            localStorage.setItem("selectedTicketId", tiketId);
+        }
+
+        function findTicketById(tickets, rawId) {
+            if (!rawId) return null;
+            const raw = String(rawId).trim().toLowerCase();
+            const withHash = raw.startsWith("#") ? raw : `#${raw}`;
+            const withoutHash = raw.replace(/^#/, "");
+            return tickets.find(t => {
+                const tid = String(t.id || "").trim().toLowerCase();
+                return tid === raw || tid === withHash || tid.replace(/^#/, "") === withoutHash;
+            }) || null;
+        }
+
+        function cariDataPelanggan(ticket) {
+            const dummyUsers = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.users)) ? DATA_SERVIQO.users : [];
+            const registeredUsers = JSON.parse(localStorage.getItem("registeredUsers")) || [];
+            const registeredCustomers = JSON.parse(localStorage.getItem("registeredCustomers")) || [];
+            const customerProfiles = JSON.parse(localStorage.getItem("customerProfiles")) || {};
+
+            const custEmailKey = (ticket.customerEmail || "").trim().toLowerCase();
+            const custBase = custEmailKey
+                ? ([...dummyUsers, ...registeredUsers, ...registeredCustomers].find(u => {
+                    if (!u || !u.email) return false;
+                    const uEmail = u.email.trim().toLowerCase();
+                    const saved = customerProfiles[uEmail] || {};
+                    return uEmail === custEmailKey ||
+                           (saved.displayEmail && saved.displayEmail.trim().toLowerCase() === custEmailKey);
+                }) || {})
+                : {};
+
+            const profileKey = (custBase.email || custEmailKey).trim().toLowerCase();
+            const custExtra = profileKey ? (customerProfiles[profileKey] || customerProfiles[custEmailKey] || {}) : {};
+
+            return {
+                nama: custExtra.nama || ticket.customerNama || custBase.nama || "Pelanggan",
+                telepon: custExtra.telepon || custExtra.hp || ticket.customerTelepon || custBase.telepon || custBase.hp || "-",
+                email: custExtra.displayEmail || ticket.customerEmail || custBase.email || "-"
+            };
+        }
+
+        // 1. Cek sesi login teknisi di localStorage
+        const userLogin = JSON.parse(localStorage.getItem("userLogin"));
+
+        if (!userLogin || userLogin.role !== "teknisi") {
+            alert("Silakan login terlebih dahulu sebagai Teknisi.");
+            window.location.href = "login_teknisi.html";
+        } else {
+            const emailKey = (userLogin.accountEmail || userLogin.email || "").toLowerCase();
+            const displayEmailKey = (userLogin.email || "").toLowerCase();
+            const teknisiProfiles = JSON.parse(localStorage.getItem("teknisiProfiles")) || {};
+            const extraProfile = teknisiProfiles[emailKey] || teknisiProfiles[displayEmailKey] || {};
+
+            const dummyUsers = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.users)) ? DATA_SERVIQO.users : [];
+            const registeredUsers = JSON.parse(localStorage.getItem("registeredUsers")) || [];
+            const teknisiTambahan = JSON.parse(localStorage.getItem("teknisiTambahan")) || [];
+            const baseRecord = [...dummyUsers, ...registeredUsers, ...teknisiTambahan].find(u => {
+                if (!u || !u.email) return false;
+                const uEmail = u.email.toLowerCase();
+                return uEmail === emailKey || (displayEmailKey && uEmail === displayEmailKey);
+            });
+
+            const namaTeknisi = extraProfile.nama || userLogin.nama || (baseRecord && baseRecord.nama) || "Teknisi";
+            const validEmails = new Set([
+                emailKey,
+                displayEmailKey,
+                baseRecord && baseRecord.email ? baseRecord.email.toLowerCase() : ""
+            ].filter(Boolean));
+            const validNames = new Set([
+                namaTeknisi,
+                userLogin.nama || "",
+                baseRecord && baseRecord.nama ? baseRecord.nama : ""
+            ].map(n => n.trim().toLowerCase()).filter(Boolean));
+
+            document.getElementById("profileName").textContent = namaTeknisi;
+
+            // 2. Gabungkan seluruh tiket secara terintegrasi tanpa duplikasi
+            const semuaTiket = getAllTicketsIntegrated();
+
+            const tugasAktif = semuaTiket.filter(t => {
+                const st = (t.status || "").toLowerCase();
+                return isTiketMilikTeknisi(t, validNames, validEmails) &&
+                       st !== "selesai" && st !== "dibatalkan";
+            });
+
+            const antreanBaru = semuaTiket.filter(t => {
+                const st = (t.status || "").toLowerCase();
+                return (st === "tiket baru" || st === "menunggu konfirmasi") && isTiketBelumDitugaskan(t);
+            });
+
+            // Render Notifikasi Lonceng
+            const notifList = document.getElementById("notifList");
+            const notifItemsHtml = [];
+
+            tugasAktif.slice(0, 3).forEach(t => {
+                notifItemsHtml.push(`
+                    <div class="notif-item" data-ticket-id="${escapeHtml(t.id)}">
+                        <strong>Tiket ${escapeHtml(t.id)}:</strong> ${escapeHtml(t.perangkat)} — status saat ini <em>${escapeHtml(t.status)}</em>.
+                    </div>
+                `);
+            });
+
+            antreanBaru.slice(0, 2).forEach(t => {
+                notifItemsHtml.push(`
+                    <div class="notif-item" data-ticket-id="${escapeHtml(t.id)}">
+                        <strong>Antrean Baru ${escapeHtml(t.id)}:</strong> ${escapeHtml(t.perangkat)} (${escapeHtml(t.keluhan)}).
+                    </div>
+                `);
+            });
+
+            const reqMilik = getAllPartRequestsIntegrated().filter(p => isPermintaanMilikTeknisi(p, validNames, validEmails));
+            const reqTerproses = reqMilik.filter(p => {
+                const st = (p.status || "").toLowerCase();
+                return st && st !== "menunggu persetujuan";
+            });
+            reqTerproses.slice(0, 2).forEach(p => {
+                notifItemsHtml.push(`
+                    <div class="notif-item" data-href="pengadaan_suku_cadang.html">
+                        <strong>Suku Cadang ${escapeHtml(p.idTiket)}:</strong> ${escapeHtml(p.komponen)} (${escapeHtml(p.jumlah || 1)}x) — <em>${escapeHtml(p.status)}</em>.
+                    </div>
+                `);
+            });
+
+            if (notifItemsHtml.length === 0) {
+                notifList.innerHTML = `<div class="notif-item">Belum ada notifikasi tugas baru.</div>`;
+            } else {
+                notifList.innerHTML = notifItemsHtml.join("");
+            }
+
+            notifList.addEventListener("click", function(e) {
+                const item = e.target.closest(".notif-item");
+                if (!item) return;
+                const tid = item.getAttribute("data-ticket-id");
+                const href = item.getAttribute("data-href");
+                if (tid) {
+                    simpanTiketTerpilih(tid);
+                    window.location.href = `persetujuan_customer.html?id=${encodeURIComponent(tid)}`;
+                } else if (href) {
+                    window.location.href = href;
+                }
+            });
+
+            // 3. Tentukan tiket yang sedang dibuka (URL ?id= -> selectedTiketId -> selectedTicketId)
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramId = urlParams.get("id") || localStorage.getItem("selectedTiketId") || localStorage.getItem("selectedTicketId");
+
+            if (paramId) {
+                currentTiket = findTicketById(semuaTiket, paramId);
+            }
+            if (!currentTiket && tugasAktif.length > 0) {
+                currentTiket = tugasAktif[0];
+            }
+            if (!currentTiket && antreanBaru.length > 0) {
+                currentTiket = antreanBaru[0];
+            }
+            if (!currentTiket && semuaTiket.length > 0) {
+                currentTiket = semuaTiket[0];
+            }
+
+            const btnBack = document.getElementById("btnBackDetail");
+            const btnProgress = document.getElementById("btnLihatProgress");
+
+            if (currentTiket) {
+                simpanTiketTerpilih(currentTiket.id);
+
+                const pelanggan = cariDataPelanggan(currentTiket);
+
+                document.getElementById("pageTitle").textContent = `Persetujuan Customer - Tiket ${currentTiket.id}`;
+                document.getElementById("persetujuanCustNama").textContent = `${pelanggan.nama} (${currentTiket.perangkat || "-"})`;
+                document.getElementById("persetujuanDiagnosis").textContent =
+                    currentTiket.hasilDiagnosis || `${currentTiket.keluhan || "Perangkat bermasalah"} - perlu pengecekan dan penanganan komponen terkait`;
+                document.getElementById("persetujuanTindakan").textContent =
+                    currentTiket.tindakan || "Perbaikan / Penggantian Komponen";
+                document.getElementById("persetujuanBiaya").textContent =
+                    currentTiket.estimasiBiaya || currentTiket.biaya || "Rp 1.250.000";
+                document.getElementById("persetujuanWaktu").textContent =
+                    currentTiket.estimasiWaktu || "2 - 3 hari kerja";
+
+                // Status Persetujuan Customer
+                const badgeEl = document.getElementById("statusBadgePersetujuan");
+                const statusTextEl = document.getElementById("statusTextPersetujuan");
+                const stLower = (currentTiket.status || "").trim().toLowerCase();
+                const persetujuanUpper = String(currentTiket.statusPersetujuan || "").trim().toUpperCase();
+
+                badgeEl.classList.remove("approved", "rejected");
+                if (stLower === "dibatalkan" || persetujuanUpper === "DITOLAK") {
+                    badgeEl.classList.add("rejected");
+                    statusTextEl.textContent = "DITOLAK CUSTOMER";
+                } else if (
+                    ["dalam perbaikan", "menunggu suku cadang", "quality control", "selesai"].includes(stLower) ||
+                    persetujuanUpper === "DISETUJUI"
+                ) {
+                    badgeEl.classList.add("approved");
+                    statusTextEl.textContent = "DISETUJUI CUSTOMER";
+                } else {
+                    statusTextEl.textContent = "MENUNGGU JAWABAN";
+                }
+
+                // Waktu kirim
+                const waktuKirim = currentTiket.waktuKirimPersetujuan || currentTiket.tanggal || "-";
+                document.getElementById("waktuKirimText").textContent = `Dikirim ke customer pada : ${waktuKirim}`;
+
+                // Catatan tersimpan
+                if (currentTiket.catatanPersetujuan) {
+                    document.getElementById("catatanPersetujuan").value = currentTiket.catatanPersetujuan;
+                } else if (currentTiket.catatanTeknisi) {
+                    document.getElementById("catatanPersetujuan").value = currentTiket.catatanTeknisi;
+                }
+
+                // Tautkan tombol kembali dan tombol Lihat Progress Perbaikan dengan ID tiket
+                if (btnBack) {
+                    btnBack.href = `detail_tiket_diagnosis.html?id=${encodeURIComponent(currentTiket.id)}`;
+                    btnBack.addEventListener("click", function() {
+                        simpanTiketTerpilih(currentTiket.id);
+                    });
+                }
+
+                if (btnProgress) {
+                    btnProgress.href = `progres_perbaikan.html?id=${encodeURIComponent(currentTiket.id)}`;
+                    btnProgress.addEventListener("click", function() {
+                        simpanTiketTerpilih(currentTiket.id);
+                    });
+                }
+            } else {
+                document.getElementById("pageTitle").textContent = "Tiket Tidak Ditemukan";
+                document.getElementById("statusTextPersetujuan").textContent = "-";
+                if (btnBack) {
+                    btnBack.href = "tugas_servis.html";
+                }
+                if (btnProgress) {
+                    btnProgress.addEventListener("click", function(e) {
+                        e.preventDefault();
+                        alert("Tidak ada tiket aktif yang dipilih.");
+                    });
+                }
+            }
+        }
+
+        // Fungsi Perbarui Catatan ke localStorage (+ ServiQoDB)
+        function perbaruiCatatan() {
+            if (!currentTiket) {
+                alert("Tidak ada tiket aktif untuk diperbarui.");
+                return;
+            }
+
+            const catatanBaru = document.getElementById("catatanPersetujuan").value.trim();
+            const updatedFields = {
+                catatanPersetujuan: catatanBaru,
+                catatanTeknisi: catatanBaru
+            };
+
+            try {
+                const tiketUpdates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+                tiketUpdates[currentTiket.id] = {
+                    ...(tiketUpdates[currentTiket.id] || {}),
+                    ...updatedFields
+                };
+                localStorage.setItem("tiketUpdates", JSON.stringify(tiketUpdates));
+
+                if (typeof ServiQoDB !== "undefined" && typeof ServiQoDB.updateTicket === "function") {
+                    ServiQoDB.updateTicket(currentTiket.id, updatedFields);
+                }
+
+                currentTiket = { ...currentTiket, ...updatedFields };
+                alert(`Catatan untuk Tiket ${currentTiket.id} berhasil diperbarui!`);
+            } catch (err) {
+                alert("Gagal menyimpan catatan ke penyimpanan browser. Silakan coba lagi.");
+            }
+        }
+
+        // Notifikasi Dropdown
+        const bellIcon = document.getElementById("bellIcon");
+        const notifDropdown = document.getElementById("notifDropdown");
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener("click", function(e) {
+                notifDropdown.classList.toggle("show");
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener("click", function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove("show");
+                }
+            });
+        }
+
+        // Tombol Logout
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) {
+            btnLogout.addEventListener("click", function() {
+                localStorage.removeItem("userLogin");
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Login Teknisi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body {
+            display: flex;
+            height: 100vh;
+        }
+        .left-side {
+            flex: 1;
+            background-color: #FFFFFF;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+        }
+        .left-side h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #000;
+        }
+        .left-side p {
+            font-size: 18px;
+            color: #333;
+        }
+        .right-side {
+            flex: 1;
+            background-color: #89C4FF;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            border-left: 1px solid #333;
+        }
+        .form-box {
+            width: 100%;
+            max-width: 400px;
+        }
+        .form-box h2 {
+            font-size: 32px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #000;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #000;
+        }
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #666;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: #F4F4F4;
+            outline: none;
+        }
+        .password-wrapper .input-control {
+            padding-right: 45px;
+        }
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            cursor: pointer;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background-color: #1E4E8C;
+            color: #FFF;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #153866;
+        }
+        .link-text {
+            display: block;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1E4E8C;
+            text-decoration: none;
+        }
+        .link-text:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="left-side">
+        <img src="logo.png" alt="Logo ServiQo" style="width: 250px; margin-bottom: 20px;">
+        <h1>Selamat Datang di ServiQo!</h1>
+        <p>Layanan servis lebih mudah, cepat, dan praktis</p>
+    </div>
+    <div class="right-side">
+        <div class="form-box">
+            <h2>Login sebagai Teknisi</h2>
+            <form onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label for="login-username">Email/Username</label>
+                    <input type="text" class="input-control" id="login-username" required>
+                </div>
+                <div class="input-group">
+                    <label for="login-password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" class="input-control" id="login-password" required>
+                        <span class="toggle-password" onclick="togglePassword('login-password', this)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </span>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Login</button>
+                <a href="lupa_password.html" class="link-text">Lupa Password?</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <!-- Script untuk Toggle Show/Hide Password & Validasi Login -->
+    <script>
+        function togglePassword(inputId, iconSpan) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                iconSpan.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+            } else {
+                input.type = 'password';
+                iconSpan.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+            }
+        }
+
+        function getAllTeknisi() {
+            const dummyTeknisi = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.users))
+                ? DATA_SERVIQO.users.filter(u => (u.role || "").toLowerCase() === "teknisi")
+                : [];
+            const registeredTeknisi = (JSON.parse(localStorage.getItem("registeredUsers")) || [])
+                .filter(u => (u.role || "").toLowerCase() === "teknisi");
+            const teknisiTambahan = (JSON.parse(localStorage.getItem("teknisiTambahan")) || [])
+                .map(t => ({ ...t, role: "teknisi" }));
+
+            const mergedMap = new Map();
+            [...dummyTeknisi, ...registeredTeknisi, ...teknisiTambahan].forEach(t => {
+                if (!t || !t.email) return;
+                const emailKey = t.email.trim().toLowerCase();
+                const prev = mergedMap.get(emailKey) || {};
+                mergedMap.set(emailKey, {
+                    ...prev,
+                    ...t,
+                    email: t.email.trim(),
+                    password: t.password !== undefined ? t.password : prev.password,
+                    role: "teknisi"
+                });
+            });
+
+            return Array.from(mergedMap.values());
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+
+            const usernameInput = document.getElementById('login-username').value.trim();
+            const passwordInput = document.getElementById('login-password').value;
+            const inputKey = usernameInput.toLowerCase();
+
+            const daftarTeknisi = getAllTeknisi();
+            const resetPasswords = JSON.parse(localStorage.getItem("resetPasswords")) || {};
+            const teknisiProfiles = JSON.parse(localStorage.getItem("teknisiProfiles")) || {};
+
+            let teknisiCocok = daftarTeknisi.find(t => {
+                const emailKey = t.email.toLowerCase();
+                const savedProfile = teknisiProfiles[emailKey] || {};
+
+                const emailCocok = emailKey === inputKey;
+                const displayEmailCocok = savedProfile.displayEmail && savedProfile.displayEmail.trim().toLowerCase() === inputKey;
+                const userCocok = t.username && t.username.trim().toLowerCase() === inputKey;
+                const namaCocok = t.nama && t.nama.trim().toLowerCase() === inputKey;
+                const displayNamaCocok = savedProfile.nama && savedProfile.nama.trim().toLowerCase() === inputKey;
+
+                if (!emailCocok && !displayEmailCocok && !userCocok && !namaCocok && !displayNamaCocok) {
+                    return false;
+                }
+
+                const expectedPass =
+                    savedProfile.password ||
+                    resetPasswords[emailKey] ||
+                    t.password;
+
+                return passwordInput === expectedPass;
+            });
+
+            if (!teknisiCocok && (inputKey === 'teknisi@serviqo.com' || inputKey === 'teknisiserviqo')) {
+                const defaultTeknisi = daftarTeknisi.find(t => t.email.toLowerCase() === "rizky@serviqo.com") || daftarTeknisi[0];
+                if (defaultTeknisi) {
+                    const defaultEmailKey = defaultTeknisi.email.toLowerCase();
+                    const savedProfile = teknisiProfiles[defaultEmailKey] || {};
+                    const expectedPass = savedProfile.password || resetPasswords[defaultEmailKey] || "teknisi123";
+                    if (passwordInput === expectedPass) {
+                        teknisiCocok = defaultTeknisi;
+                    }
+                }
+            }
+
+            if (!teknisiCocok) {
+                alert('Email/Username atau Password salah!');
+                return;
+            }
+
+            const emailKey = teknisiCocok.email.toLowerCase();
+            const extraProfile = teknisiProfiles[emailKey] || {};
+            const namaFinal = extraProfile.nama || teknisiCocok.nama;
+            const statusFinal = extraProfile.status || teknisiCocok.status || "Aktif";
+
+            if (statusFinal.toLowerCase() === "tidak aktif") {
+                alert(`Akun teknisi ${namaFinal} berstatus Tidak Aktif. Hubungi Admin.`);
+                return;
+            }
+
+            const hpFinal = extraProfile.hp || extraProfile.telepon || teknisiCocok.hp || teknisiCocok.telepon || "";
+
+            const sessionData = {
+                ...teknisiCocok,
+                accountEmail: emailKey,
+                email: extraProfile.displayEmail || teknisiCocok.email,
+                nama: namaFinal,
+                hp: hpFinal,
+                telepon: hpFinal,
+                status: statusFinal,
+                role: "teknisi"
+            };
+
+            localStorage.setItem("userLogin", JSON.stringify(sessionData));
+            window.location.href = 'dashboard_teknisi.html';
+        }
+    </script>
+</body>
+</html>
