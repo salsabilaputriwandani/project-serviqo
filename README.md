@@ -110,8 +110,7 @@ GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
 
 Tidak perlu Authorized redirect URI untuk popup Google Identity Services.
 Client ID boleh dibagikan untuk pemasangan; **Client Secret tidak dibutuhkan
-dan jangan dikirim ke siapa pun**. Langkah lengkap, termasuk OAuth consent
-screen dan Test users, ada di `PANDUAN-GOOGLE-LOGIN.md`.
+dan jangan dikirim ke siapa pun**.
 
 ## Hasil penyelarasan v2
 
