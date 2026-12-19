@@ -21,7 +21,6 @@ menghubungkan frontend ke backend. Data utama disimpan di database Laragon.
 - `database/update_database.sql` — update untuk database lama
 - `koneksi_api.js` — penghubung frontend ke backend
 - `uploads/` — foto perangkat, foto kerusakan, foto profil/logo, dan bukti pembayaran
-- `PANDUAN-GOOGLE-LOGIN.md` — cara membuat dan memasang Google Client ID
 
 ## Pembaruan dari paket lama tanpa menghapus database
 
