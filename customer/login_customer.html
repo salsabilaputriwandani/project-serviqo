@@ -366,9 +366,133 @@ document.getElementById("forgot").addEventListener("click", event => {
   window.location.href = "lupa_password.html";
 });
 
-// Arahkan tombol Google ke halaman otentikasi/login Google
-document.getElementById("googleLogin").addEventListener("click", () => {
-  alert("Login Google belum aktif karena GOOGLE_CLIENT_ID belum dipasang. Silakan login dengan email/username dan password.");
+// Login Google customer memakai Google Identity Services. Desain tombol
+// lama tidak diubah; tombol ini hanya memicu prompt Google.
+let googleClientId = "";
+let googleIdentityReady = false;
+let googleIdentityLoading = null;
+
+function googleMessage(idText, enText) {
+  return currentLang === "id" ? idText : enText;
+}
+
+function handleGoogleCredential(response) {
+  if (!response || !response.credential) {
+    setMessage(googleMessage(
+      "Login Google dibatalkan atau tidak selesai. Silakan coba lagi.",
+      "Google sign-in was cancelled or did not finish. Please try again."
+    ));
+    incorrectPasswordReaction();
+    return;
+  }
+  const loginResult = ServiQoDB.loginWithGoogle(response.credential);
+  if (loginResult.ok && loginResult.user) {
+    setMessage(
+      googleMessage(
+        `Login Google berhasil! Selamat datang, ${loginResult.user.nama}...`,
+        `Google sign-in successful! Welcome, ${loginResult.user.nama}...`
+      ),
+      "#16835f"
+    );
+    robot.classList.add("celebrate");
+    setTimeout(() => {
+      window.location.href = "dashboard_customer.html";
+    }, 900);
+  } else {
+    setMessage(loginResult.message || googleMessage(
+      "Login Google gagal. Silakan coba lagi.",
+      "Google sign-in failed. Please try again."
+    ));
+    incorrectPasswordReaction();
+  }
+}
+
+function loadGoogleIdentity() {
+  if (googleIdentityReady) return Promise.resolve(true);
+  if (googleIdentityLoading) return googleIdentityLoading;
+  googleIdentityLoading = new Promise(resolve => {
+    const config = ServiQoDB.getGoogleConfig();
+    if (!config.ok) {
+      setMessage(config.message || googleMessage(
+        "Backend belum menyala. Nyalakan Laragon dan backend terlebih dahulu.",
+        "The backend is not running. Start Laragon and the backend first."
+      ));
+      resolve(false);
+      return;
+    }
+    if (!config.configured) {
+      resolve(false);
+      return;
+    }
+    googleClientId = config.clientId;
+    const finish = () => {
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        resolve(false);
+        return;
+      }
+      google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogleCredential,
+        ux_mode: "popup",
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+      googleIdentityReady = true;
+      resolve(true);
+    };
+    if (window.google && google.accounts && google.accounts.id) {
+      finish();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = finish;
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  }).finally(() => { googleIdentityLoading = null; });
+  return googleIdentityLoading;
+}
+
+// Muat lebih awal agar klik tombol dapat langsung membuka prompt Google.
+loadGoogleIdentity();
+
+document.getElementById("googleLogin").addEventListener("click", async () => {
+  const config = ServiQoDB.getGoogleConfig();
+  if (!config.ok) {
+    setMessage(config.message || googleMessage(
+      "Backend belum menyala. Nyalakan Laragon dan backend terlebih dahulu.",
+      "The backend is not running. Start Laragon and the backend first."
+    ));
+    incorrectPasswordReaction();
+    return;
+  }
+  if (!config.configured) {
+    setMessage(googleMessage(
+      "Login Google belum aktif karena GOOGLE_CLIENT_ID belum dipasang di backend/.env.",
+      "Google sign-in is not active yet because GOOGLE_CLIENT_ID has not been set in backend/.env."
+    ));
+    incorrectPasswordReaction();
+    return;
+  }
+  const ready = await loadGoogleIdentity();
+  if (!ready || !window.google || !google.accounts || !google.accounts.id) {
+    setMessage(googleMessage(
+      "Layanan Google belum dapat dimuat. Periksa koneksi internet lalu coba lagi.",
+      "Google sign-in could not be loaded. Check your internet connection and try again."
+    ));
+    incorrectPasswordReaction();
+    return;
+  }
+  google.accounts.id.prompt(notification => {
+    if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+      setMessage(googleMessage(
+        "Prompt Google tidak ditampilkan browser. Coba klik tombol Google lagi atau izinkan pop-up untuk localhost.",
+        "The browser did not show the Google prompt. Try the Google button again or allow pop-ups for localhost."
+      ));
+    }
+  });
 });
 
 // Arahkan tombol Buat Akun

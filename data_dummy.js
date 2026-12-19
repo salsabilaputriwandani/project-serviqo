@@ -302,6 +302,27 @@ const ServiQoDB = {
         __serviqoOriginalSetItem("userLogin", JSON.stringify(result.data.user));
         return { ok: true, user: result.data.user };
     },
+    getGoogleConfig() {
+        const result = __serviqoRequest("GET", "/api/auth/google/config");
+        if (!result.ok) return { ok: false, configured: false, clientId: "", message: result.message };
+        return {
+            ok: true,
+            configured: Boolean(result.data.configured && result.data.clientId),
+            clientId: result.data.clientId || ""
+        };
+    },
+    loginWithGoogle(credential) {
+        const result = __serviqoRequest("POST", "/api/auth/google", { credential });
+        if (!result.ok) return { ok: false, message: result.message };
+        __serviqoOriginalSetItem("userLogin", JSON.stringify(result.data.user));
+        return {
+            ok: true,
+            user: result.data.user,
+            created: Boolean(result.data.created),
+            linkedExisting: Boolean(result.data.linkedExisting),
+            message: result.data.message
+        };
+    },
     requestPasswordReset(identifier, role) {
         const result = __serviqoRequest("POST", "/api/auth/request-password-reset", { identifier, role });
         if (!result.ok) return { ok: false, message: result.message };

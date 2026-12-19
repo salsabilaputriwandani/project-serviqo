@@ -22,6 +22,7 @@ dummy. Data utama dibaca dan disimpan ke database Laragon.
 - `database/migrasi_penyelarasan_v2.sql` — migrasi aman untuk database lama
 - `data_dummy.js` — penghubung frontend ke backend
 - `uploads/` — foto perangkat, foto kerusakan, foto profil/logo, dan bukti pembayaran
+- `PANDUAN-GOOGLE-LOGIN.md` — cara membuat dan memasang Google Client ID
 
 ## Pembaruan dari paket lama tanpa menghapus database
 
@@ -93,7 +94,25 @@ Database : serviqo
 ```
 
 Bila password MySQL Laragon pernah diubah, salin `backend/.env.example` menjadi
-`backend/.env`, lalu isi `DB_PASSWORD` dan `JWT_SECRET`.
+`backend/.env`, lalu isi `DB_PASSWORD` dan `JWT_SECRET`. Backend membaca file
+`backend/.env` itu saat mulai; restart backend setelah mengubahnya.
+
+## Login Google customer
+
+Login Google hanya untuk customer dan memakai tombol lama di halaman login
+customer. Buat OAuth Client ID tipe **Web application** di Google Cloud
+Console, tambahkan Authorized JavaScript origins
+`http://localhost:3000` dan `http://127.0.0.1:3000`, lalu isi Client ID pada
+`backend/.env`:
+
+```text
+GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
+```
+
+Tidak perlu Authorized redirect URI untuk popup Google Identity Services.
+Client ID boleh dibagikan untuk pemasangan; **Client Secret tidak dibutuhkan
+dan jangan dikirim ke siapa pun**. Langkah lengkap, termasuk OAuth consent
+screen dan Test users, ada di `PANDUAN-GOOGLE-LOGIN.md`.
 
 ## Hasil penyelarasan v2
 
@@ -124,8 +143,10 @@ Bila password MySQL Laragon pernah diubah, salin `backend/.env.example` menjadi
 - Tabel `rekening_bank` masih kosong karena nomor rekening resmi belum
   diketahui. Halaman pembayaran akan menolak pengiriman bukti dan menampilkan
   pesan bahwa rekening tujuan belum diisi admin sampai tabel itu diisi.
-- Tombol Google customer belum aktif karena `GOOGLE_CLIENT_ID` asli belum
-  dipasang. Login email/username dan password sudah terhubung ke database.
+- Tombol Google customer aktif setelah `GOOGLE_CLIENT_ID` asli dipasang di
+  `backend/.env` dan backend direstart. Tanpa Client ID, tombol menampilkan
+  pesan bahwa konfigurasi belum dipasang. Login email/username dan password
+  tetap tersedia.
 - Lupa password saat ini adalah alur lokal: token ditampilkan oleh halaman
   karena layanan email belum dipasang. Alur ini belum membuktikan kepemilikan
   email, jadi belum aman dipakai sebagai lupa password publik di internet.

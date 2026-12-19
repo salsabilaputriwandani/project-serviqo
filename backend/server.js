@@ -6,6 +6,30 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+function loadEnvFile() {
+  // Loader .env sederhana agar backend/.env benar-benar terbaca tanpa
+  // menambah dependency. Variabel dari terminal tetap diprioritaskan.
+  try {
+    const envPath = path.join(__dirname, '.env');
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq < 1) continue;
+      const key = trimmed.slice(0, eq).trim();
+      let value = trimmed.slice(eq + 1).trim();
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+        value = value.slice(1, -1);
+      }
+      if (key && process.env[key] === undefined) process.env[key] = value;
+    }
+  } catch (_) {
+    // .env bersifat opsional; konfigurasi bawaan Laragon tetap dipakai.
+  }
+}
+loadEnvFile();
+
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = path.join(__dirname, '..');
@@ -27,6 +51,12 @@ app.use(cors());
 app.use(express.json({ limit: '12mb' }));
 
 const SECRET = process.env.JWT_SECRET || 'serviqo-lokal-ganti-di-env';
+const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+// URL JWKS hanya boleh diganti saat pengujian otomatis. Di pemakaian biasa
+// backend selalu mengambil kunci publik resmi Google.
+const GOOGLE_JWKS_URL = process.env.NODE_ENV === 'test' && process.env.GOOGLE_JWKS_URL
+  ? process.env.GOOGLE_JWKS_URL
+  : 'https://www.googleapis.com/oauth2/v3/certs';
 const STATUSES = ['Tiket Baru','Menunggu Konfirmasi','Diagnosis','Menunggu Persetujuan','Menunggu Suku Cadang','Dalam Perbaikan','Quality Control','Siap','Selesai','Dibatalkan'];
 
 function b64url(input) {
@@ -144,6 +174,196 @@ async function findUser(identifier, role) {
 }
 
 
+function googleAuthError(message, statusCode = 401) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+}
+
+let googleJwksCache = { expiresAt: 0, keys: [] };
+async function fetchGoogleJwks(forceRefresh = false) {
+  if (!forceRefresh && googleJwksCache.keys.length && googleJwksCache.expiresAt > Date.now()) {
+    return googleJwksCache.keys;
+  }
+  let response;
+  try {
+    response = await fetch(GOOGLE_JWKS_URL, { headers: { Accept: 'application/json' } });
+  } catch (_) {
+    throw googleAuthError('Backend tidak dapat menghubungi Google untuk memeriksa login. Periksa koneksi internet lalu coba lagi.', 502);
+  }
+  if (!response.ok) {
+    throw googleAuthError('Backend tidak dapat memeriksa login Google saat ini. Coba lagi sebentar lagi.', 502);
+  }
+  const data = await response.json().catch(() => null);
+  const keys = Array.isArray(data?.keys) ? data.keys : [];
+  if (!keys.length) throw googleAuthError('Kunci verifikasi Google tidak tersedia. Coba lagi sebentar lagi.', 502);
+  const cacheControl = response.headers.get('cache-control') || '';
+  const maxAge = Number((cacheControl.match(/max-age=(\d+)/) || [])[1] || 3600);
+  googleJwksCache = { keys, expiresAt: Date.now() + Math.max(60, maxAge) * 1000 };
+  return keys;
+}
+
+async function verifyGoogleIdToken(credential) {
+  if (!GOOGLE_CLIENT_ID) {
+    throw googleAuthError('Login Google belum aktif karena GOOGLE_CLIENT_ID belum dipasang di backend/.env.', 503);
+  }
+  const parts = String(credential || '').split('.');
+  if (parts.length !== 3) throw googleAuthError('Token Google tidak valid. Silakan coba login Google lagi.');
+  let header;
+  let claims;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch (_) {
+    throw googleAuthError('Token Google tidak valid. Silakan coba login Google lagi.');
+  }
+  if (header.alg !== 'RS256' || !header.kid) {
+    throw googleAuthError('Token Google tidak valid. Silakan coba login Google lagi.');
+  }
+
+  let keys = await fetchGoogleJwks(false);
+  let jwk = keys.find(key => key.kid === header.kid && key.kty === 'RSA');
+  if (!jwk) {
+    keys = await fetchGoogleJwks(true);
+    jwk = keys.find(key => key.kid === header.kid && key.kty === 'RSA');
+  }
+  if (!jwk) throw googleAuthError('Token Google tidak dapat diverifikasi. Silakan coba lagi.');
+
+  let signatureValid = false;
+  try {
+    const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    signatureValid = crypto.verify(
+      'RSA-SHA256',
+      Buffer.from(`${parts[0]}.${parts[1]}`),
+      publicKey,
+      Buffer.from(parts[2], 'base64url')
+    );
+  } catch (_) {
+    signatureValid = false;
+  }
+  if (!signatureValid) throw googleAuthError('Token Google tidak valid. Silakan coba login Google lagi.');
+
+  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  const now = Math.floor(Date.now() / 1000);
+  const email = clean(claims.email, 150)?.toLowerCase();
+  const emailVerified = claims.email_verified === true || claims.email_verified === 'true';
+  if (!audiences.includes(GOOGLE_CLIENT_ID)) {
+    throw googleAuthError('Token Google bukan untuk aplikasi ServiQo ini.');
+  }
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(claims.iss)) {
+    throw googleAuthError('Token Google tidak berasal dari Google.');
+  }
+  if (!claims.exp || Number(claims.exp) <= now) {
+    throw googleAuthError('Sesi login Google sudah kedaluwarsa. Silakan coba lagi.');
+  }
+  if (claims.iat && Number(claims.iat) > now + 300) {
+    throw googleAuthError('Token Google tidak valid. Silakan coba login Google lagi.');
+  }
+  if (!claims.sub || !email || !emailVerified) {
+    throw googleAuthError('Akun Google harus mempunyai email terverifikasi untuk login ke ServiQo.');
+  }
+  return {
+    googleId: String(claims.sub).slice(0, 255),
+    email,
+    nama: clean(claims.name, 150) || email.split('@')[0],
+    foto: safeGooglePicture(claims.picture)
+  };
+}
+
+function safeGooglePicture(value) {
+  const picture = clean(value, 2048);
+  if (!picture) return null;
+  try {
+    const url = new URL(picture);
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== 'https:' || !(host === 'googleusercontent.com' || host.endsWith('.googleusercontent.com'))) return null;
+    return picture;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function uniqueGoogleUsername(conn, email) {
+  const base = (email.split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40) || 'customer')
+    .replace(/^[._-]+|[._-]+$/g, '') || 'customer';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const suffix = attempt === 0 ? '' : String(attempt + 1);
+    const candidate = `${base.slice(0, 50 - suffix.length)}${suffix}`;
+    const [rows] = await conn.query('SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1', [candidate]);
+    if (!rows.length) return candidate;
+  }
+  return `customer${Date.now().toString().slice(-10)}`.slice(0, 50);
+}
+
+async function uniqueCustomerCode(conn) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const candidate = `CUST${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`.slice(0, 20);
+    const [rows] = await conn.query('SELECT id FROM users WHERE kode_pengguna = ? LIMIT 1', [candidate]);
+    if (!rows.length) return candidate;
+  }
+  throw googleAuthError('Kode customer baru tidak dapat dibuat. Coba lagi sebentar lagi.', 500);
+}
+
+async function findOrCreateGoogleCustomer(profile) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      let [rows] = await conn.query('SELECT * FROM users WHERE google_id = ? LIMIT 1 FOR UPDATE', [profile.googleId]);
+      let user = rows[0] || null;
+      let linkedExisting = false;
+
+      if (!user) {
+        [rows] = await conn.query('SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1 FOR UPDATE', [profile.email]);
+        user = rows[0] || null;
+        linkedExisting = Boolean(user);
+      }
+
+      if (user) {
+        if (user.role !== 'customer') {
+          throw googleAuthError('Email Google ini terdaftar sebagai admin/teknisi. Login Google hanya untuk customer.', 403);
+        }
+        if (!user.is_active) throw googleAuthError('Akun customer ini tidak aktif. Hubungi Admin.', 403);
+        if (user.google_id && user.google_id !== profile.googleId) {
+          throw googleAuthError('Email ini sudah terhubung ke akun Google lain.', 409);
+        }
+        await conn.query(
+          `UPDATE users
+           SET google_id = ?, foto = COALESCE(NULLIF(foto, ''), ?), last_login_at = NOW()
+           WHERE id = ?`,
+          [profile.googleId, profile.foto, user.id]
+        );
+        await conn.query('INSERT IGNORE INTO pengaturan_pengguna (user_id) VALUES (?)', [user.id]);
+        [rows] = await conn.query('SELECT * FROM users WHERE id = ? LIMIT 1', [user.id]);
+        await conn.commit();
+        return { user: rows[0], created: false, linkedExisting };
+      }
+
+      const username = await uniqueGoogleUsername(conn, profile.email);
+      const kode = await uniqueCustomerCode(conn);
+      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(48).toString('base64url'), 10);
+      const [result] = await conn.query(
+        `INSERT INTO users
+           (kode_pengguna,nama,username,email,no_hp,password_hash,role,alamat,foto,google_id,spesialisasi,status_teknisi,maks_tugas,last_login_at)
+         VALUES (?,?,?,?,'',?,'customer',NULL,?,?,NULL,NULL,10,NOW())`,
+        [kode, profile.nama, username, profile.email, randomPasswordHash, profile.foto, profile.googleId]
+      );
+      await conn.query('INSERT IGNORE INTO pengaturan_pengguna (user_id) VALUES (?)', [result.insertId]);
+      [rows] = await conn.query('SELECT * FROM users WHERE id = ? LIMIT 1', [result.insertId]);
+      await conn.commit();
+      return { user: rows[0], created: true, linkedExisting: false };
+    } catch (err) {
+      await conn.rollback().catch(() => {});
+      if (err.code === 'ER_DUP_ENTRY' && attempt < 2) continue;
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
+  throw googleAuthError('Login Google gagal karena data akun berubah bersamaan. Coba lagi.', 409);
+}
+
+
 async function ensureCompatibilitySchema() {
   const [[col]] = await pool.query(
     `SELECT COUNT(*) AS jumlah FROM information_schema.COLUMNS
@@ -228,6 +448,36 @@ app.post('/api/auth/login', async (req, res, next) => {
     res.json({ ok: true, user: session, token: session.token });
   } catch (err) { next(err); }
 });
+
+app.get('/api/auth/google/config', (req, res) => {
+  res.json({
+    ok: true,
+    configured: Boolean(GOOGLE_CLIENT_ID),
+    clientId: GOOGLE_CLIENT_ID || ''
+  });
+});
+
+app.post('/api/auth/google', async (req, res, next) => {
+  try {
+    const profile = await verifyGoogleIdToken(req.body?.credential);
+    const { user, created, linkedExisting } = await findOrCreateGoogleCustomer(profile);
+    const session = { ...publicUser(user), token: signToken(user) };
+    res.json({
+      ok: true,
+      user: session,
+      token: session.token,
+      created,
+      linkedExisting,
+      message: created
+        ? 'Akun customer ServiQo berhasil dibuat dengan Google.'
+        : 'Login Google berhasil.'
+    });
+  } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ ok: false, message: err.message });
+    next(err);
+  }
+});
+
 
 app.post('/api/auth/register', async (req, res, next) => {
   try {
