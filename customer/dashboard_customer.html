@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background-color: #EBF3FF;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: #FFFFFF;
+            padding: 30px 20px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .logo img {
+            width: 50px;
+            height: auto;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .menu-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .menu-item.active {
+            background-color: #60AFFF;
+            color: #000;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #000;
+            margin-bottom: 30px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover {
+            background-color: #EBF3FF;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* HEADER */
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #000;
+        }
+
+        .header p {
+            font-size: 16px;
+            color: #333;
+        }
+
+        /* TABLE */
+        .table-container {
+            background-color: #FFFFFF;
+            border-radius: 12px;
+            border: 1px solid #000;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background-color: #FFFFFF;
+            text-align: left;
+            padding: 20px;
+            border-bottom: 1px solid #000;
+            font-weight: 600;
+            font-size: 16px;
+            color: #000;
+        }
+
+        td {
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+            font-size: 15px;
+            font-weight: 500;
+            color: #000;
+            vertical-align: middle;
+        }
+
+        tbody tr {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #F4F9FF;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        th:nth-child(1), td:nth-child(1) { width: 20%; padding-left: 30px; }
+        th:nth-child(2), td:nth-child(2) { width: 35%; text-align: center; }
+        th:nth-child(3), td:nth-child(3) { width: 45%; }
+        th:nth-child(2) { text-align: center; }
+
+        /* BADGE STATUS */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            color: #000;
+            min-width: 220px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #000;
+            border-radius: 50%;
+            margin-right: 15px;
+        }
+
+        .badge-blue { background-color: #89C4FF; }
+        .badge-yellow { background-color: #FBD288; }
+        .badge-green { background-color: #5EBC8B; }
+        .badge-red { background-color: #FCA5A5; }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQo">
+            <span>ServiQo</span>
+        </div>
+        
+        <a href="dashboard_customer.html" class="menu-item active">Dashboard</a>
+        <a href="buat_permintaan.html" class="menu-item">Buat Permintaan Service</a>
+        <a href="tiket_saya.html" class="menu-item">Tiket Saya</a>
+        <a href="Produk&Layanan.html" class="menu-item">Produk & Layanan</a>
+        <a href="riwayat_service.html" class="menu-item">Riwayat Service</a>
+        <a href="chat.html" class="menu-item">Chat</a>
+        <a href="profile.html" class="menu-item">Profile</a>
+
+        <a href="login_customer.html" class="menu-item logout" id="btnLogout">Keluar</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                
+                <div class="profile-info" onclick="window.location.href='profile.html'">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span id="profileName">Customer</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header">
+            <h1 id="welcomeGreeting">Hallo, Customer</h1>
+            <p>Berikut adalah daftar tiket servis Anda.</p>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No. Tiket</th>
+                        <th>Perangkat</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="ticketTableBody">
+                    <!-- Data akan diisi otomatis oleh JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <script>
+        function bukaDetailTiket(ticketId) {
+            localStorage.setItem("selectedTicketId", ticketId);
+            window.location.href = "tiket_saya.html";
+        }
+
+        // 1. Cek sesi login di localStorage
+        const userLogin = JSON.parse(localStorage.getItem("userLogin"));
+
+        if (!userLogin || userLogin.role !== "customer") {
+            alert("Silakan login terlebih dahulu sebagai Customer.");
+            window.location.href = "login_customer.html";
+        } else {
+            const accountEmail = (userLogin.accountEmail || userLogin.email || "").toLowerCase();
+            const customerProfiles = JSON.parse(localStorage.getItem("customerProfiles")) || {};
+            const savedProfile = customerProfiles[accountEmail] || {};
+            const namaCustomer = savedProfile.nama || userLogin.nama || "Customer";
+
+            // 2. Tampilkan nama user yang sedang login
+            document.getElementById("profileName").textContent = namaCustomer;
+            document.getElementById("welcomeGreeting").textContent = `Hallo, ${namaCustomer}`;
+
+            // 3. Ambil seluruh tiket terintegrasi (DATA_SERVIQO + tiketTambahan + tiketUpdates)
+            let semuaTiket = [];
+            if (typeof ServiQoDB !== "undefined") {
+                semuaTiket = ServiQoDB.getAllTickets();
+            } else {
+                const base = (typeof DATA_SERVIQO !== "undefined" && DATA_SERVIQO.tiket) ? DATA_SERVIQO.tiket : [];
+                const tambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+                const updates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+                semuaTiket = [...tambahan, ...base].map(t => ({ ...t, ...(updates[t.id] || {}) }));
+            }
+
+            // Filter tiket sesuai email/akun customer yang login
+            const tiketSaya = semuaTiket.filter(t => {
+                const tEmail = (t.customerEmail || "").toLowerCase();
+                const milikSaya = tEmail === accountEmail ||
+                       (userLogin.email && tEmail === userLogin.email.toLowerCase()) ||
+                       (userLogin.id && t.customerId === userLogin.id);
+                return milikSaya && !["Selesai", "Dibatalkan"].includes(t.status);
+            });
+
+            // Helper warna badge berdasarkan status
+            function getBadgeClass(status) {
+                const s = (status || "").toLowerCase();
+                if (s.includes("batal")) return "badge-red";
+                if (s.includes("menunggu") || s.includes("baru")) return "badge-yellow";
+                if (s.includes("qc") || s.includes("selesai")) return "badge-green";
+                return "badge-blue";
+            }
+
+            // 4. Render baris tabel tiket
+            const tbody = document.getElementById("ticketTableBody");
+            if (tiketSaya.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #666; padding: 30px; cursor: default;">
+                            Belum ada tiket servis aktif. Klik <strong>Buat Permintaan Service</strong> untuk mengajukan servis.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = tiketSaya.map(tiket => `
+                    <tr onclick="bukaDetailTiket('${tiket.id}')" title="Klik untuk melihat detail tiket ${tiket.id}">
+                        <td>${tiket.id}</td>
+                        <td style="text-align: center;">${tiket.perangkat}</td>
+                        <td>
+                            <div class="status-badge ${getBadgeClass(tiket.status)}">
+                                <div class="status-dot"></div> ${tiket.status}
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            }
+
+            // 5. Render notifikasi sesuai tiket milik user
+            const notifList = document.getElementById("notifList");
+            if (tiketSaya.length === 0) {
+                notifList.innerHTML = `<div class="notif-item" onclick="window.location.href='buat_permintaan.html'">Belum ada notifikasi baru. Buat permintaan servis pertama Anda!</div>`;
+            } else {
+                notifList.innerHTML = tiketSaya.slice(0, 3).map(tiket => `
+                    <div class="notif-item" onclick="bukaDetailTiket('${tiket.id}')">
+                        <strong>Tiket ${tiket.id}:</strong> Status perangkat (${tiket.perangkat}) saat ini <em>${tiket.status}</em>.
+                    </div>
+                `).join("");
+            }
+        }
+
+        // 6. Tombol Logout (Hapus sesi di localStorage)
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) {
+            btnLogout.addEventListener("click", function() {
+                localStorage.removeItem("userLogin");
+            });
+        }
+
+        // 7. Toggle Notifikasi Dropdown
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

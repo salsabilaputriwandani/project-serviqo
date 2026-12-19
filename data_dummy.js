@@ -1,547 +1,492 @@
 // =========================================================================
-// SERVIQO CENTRAL DATABASE & DUMMY DATA (TERINTEGRASI KE LOCALSTORAGE)
+// SERVIQO DATABASE CONNECTOR
+// Nama file dipertahankan agar seluruh halaman lama tetap bisa memanggilnya,
+// tetapi isinya bukan data dummy lagi.
+// Alur: frontend -> backend http://localhost:3000 -> database Laragon serviqo
 // =========================================================================
 
+const SERVIQO_API_BASE = (window.location.port === "3000")
+    ? window.location.origin
+    : "http://localhost:3000";
+
+const __serviqoOriginalSetItem = localStorage.setItem.bind(localStorage);
+const __serviqoOriginalRemoveItem = localStorage.removeItem.bind(localStorage);
+let __serviqoSeeding = false;
+const __serviqoLastSync = {};
+
+function __serviqoSession() {
+    try { return JSON.parse(localStorage.getItem("userLogin")) || null; }
+    catch (e) { return null; }
+}
+
+function __serviqoRequest(method, path, body) {
+    try {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, SERVIQO_API_BASE + path, false); // sinkron agar halaman lama tetap bekerja
+        xhr.setRequestHeader("Content-Type", "application/json");
+        const session = __serviqoSession();
+        if (session && session.token) xhr.setRequestHeader("Authorization", "Bearer " + session.token);
+        xhr.send(body === undefined ? null : JSON.stringify(body));
+        let data = {};
+        try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300) return { ok: true, status: xhr.status, data };
+        return { ok: false, status: xhr.status, data, message: data.message || "Backend ServiQo tidak merespons." };
+    } catch (e) {
+        return {
+            ok: false, status: 0, data: {},
+            message: "Backend belum menyala. Nyalakan Laragon (Start All), lalu jalankan backend dengan npm start di folder backend."
+        };
+    }
+}
+
+let __serviqoBootstrapOk = false;
+function __serviqoBootstrap() {
+    const result = __serviqoRequest("GET", "/api/bootstrap");
+    const session = __serviqoSession();
+    if (result.ok && session && session.token && !result.data.authenticated) {
+        window.SERVIQO_BACKEND_ERROR = "Sesi login sudah tidak valid. Silakan login kembali.";
+        return {
+            users: [], tiket: [], sukuCadang: [], stokSukuCadang: [], chats: [],
+            produk: result.data.produk || [], layanan: result.data.layanan || [], rekeningBank: result.data.rekeningBank || [],
+            serviceCenterInfo: result.data.serviceCenterInfo || {}, chatbotConfig: result.data.chatbotConfig || {},
+            pembayaranCustomer: [], notifSettings: null, notifikasi: [], chatbotSimMessages: []
+        };
+    }
+    if (!result.ok) {
+        window.SERVIQO_BACKEND_ERROR = result.message;
+        console.warn("[ServiQo]", result.message);
+        return {
+            users: [], tiket: [], sukuCadang: [], stokSukuCadang: [], chats: [],
+            produk: [], layanan: [], rekeningBank: [], serviceCenterInfo: {},
+            chatbotConfig: {}, pembayaranCustomer: [], notifSettings: null, notifikasi: [], chatbotSimMessages: []
+        };
+    }
+    __serviqoBootstrapOk = true;
+    return result.data;
+}
+
+const __serviqoData = __serviqoBootstrap();
+
 const DATA_SERVIQO = {
-    // 1. DATA AKUN UTAMA (1 ADMIN, 1 TEKNISI, 1 CUSTOMER)
-    users: [
-        {
-            id: "ADM001",
-            nama: "Salsabila Putri Wandani",
-            username: "bila",
-            email: "wandanisalsabilaputri@gmail.com",
-            hp: "08182802940",
-            password: "bila123",
-            role: "admin"
-        },
-        {
-            id: "TEC001",
-            nama: "Nur Aini",
-            username: "aini",
-            email: "ifynuraini@gmail.com",
-            hp: "087733313098",
-            password: "aini123",
-            role: "teknisi",
-            spesialisasi: "Laptop",
-            status: "Aktif",
-            tugasAktif: 2,
-            maksTugas: 10,
-            selesai: 1
-        },
-        {
-            id: "CUST001",
-            nama: "Elisya Dwi Agustin",
-            username: "elisya",
-            email: "elisya359@gmail.com",
-            hp: "08816716281",
-            password: "elisya123",
-            role: "customer",
-            alamat: "Surakarta"
+    users: __serviqoData.users || [],
+    tiket: __serviqoData.tiket || [],
+    sukuCadang: __serviqoData.sukuCadang || [],
+    stokSukuCadang: __serviqoData.stokSukuCadang || [],
+    chats: __serviqoData.chats || [],
+    produk: __serviqoData.produk || [],
+    layanan: __serviqoData.layanan || [],
+    rekeningBank: __serviqoData.rekeningBank || [],
+    serviceCenterInfo: __serviqoData.serviceCenterInfo || {},
+    chatbotConfig: __serviqoData.chatbotConfig || {},
+    notifikasi: __serviqoData.notifikasi || [],
+    pembayaranCustomer: __serviqoData.pembayaranCustomer || [],
+    chatbotSimMessages: __serviqoData.chatbotSimMessages || []
+};
+DATA_SERVIQO.teknisi = DATA_SERVIQO.users.filter(u => u.role === "teknisi");
+DATA_SERVIQO.riwayat = DATA_SERVIQO.tiket.filter(t => ["selesai","dibatalkan"].includes(String(t.status).toLowerCase()));
+
+function __serviqoSeedLocalStorage() {
+    __serviqoSeeding = true;
+    try {
+        const users = DATA_SERVIQO.users;
+        const profiles = { admin: {}, teknisi: {}, customer: {} };
+        users.forEach(u => {
+            if (profiles[u.role]) profiles[u.role][String(u.email).toLowerCase()] = { ...u };
+        });
+
+        const chatAdminThreads = {};
+        const omnichannelChats = {};
+        DATA_SERVIQO.chats.forEach(chat => {
+            if (chat.customerEmail) {
+                chatAdminThreads[String(chat.customerEmail).toLowerCase()] = {
+                    customerNama: chat.customerNama,
+                    customerEmail: chat.customerEmail,
+                    channel: chat.channel,
+                    messages: chat.messages || []
+                };
+            }
+            omnichannelChats[chat.id] = (chat.messages || []).map(m => ({
+                sender: m.sender === "admin" ? "right" : "left",
+                text: m.text,
+                time: m.time
+            }));
+        });
+
+        const session = __serviqoSession();
+        const notif = __serviqoData.notifSettings;
+        const notifSettings = {};
+        if (session && notif) {
+            const pageSettings = {
+                tiketBaru: notif.tiketBaru,
+                updateStatus: notif.updateStatus,
+                pesanAdmin: notif.pesanAdmin,
+                pengingatBayar: notif.pengingatBayar,
+                bahasa: notif.bahasa === "en" ? "EN" : "ID",
+                zonaWaktu: notif.zonaWaktu === "Asia/Makassar" ? "WITA" : notif.zonaWaktu === "Asia/Jayapura" ? "WIT" : "WIB"
+            };
+            const email = String(session.accountEmail || session.email || "").toLowerCase();
+            if (email) notifSettings[email] = pageSettings;
         }
-    ],
 
-    // 2. DATA TIKET SERVIS (TERHUBUNG ANTARA ELISYA, AINI, DAN ADMIN BILA)
-    tiket: [
-        {
-            id: "#1027",
-            customerId: "CUST001",
-            customerNama: "Elisya Dwi Agustin",
-            pelanggan: "Elisya Dwi Agustin",
-            customerUsername: "elisya",
-            customerEmail: "elisya359@gmail.com",
-            customerTelepon: "08816716281",
-            perangkat: "MacBook Air M1",
-            keluhan: "Layar berkedip",
-            status: "Dalam Perbaikan",
-            teknisiId: "TEC001",
-            teknisiNama: "Nur Aini",
-            teknisi: "Nur Aini",
-            teknisiUsername: "aini",
-            teknisiEmail: "ifynuraini@gmail.com",
-            tanggal: "1 Okt 2026",
-            estimasiBiaya: "Rp 1.250.000",
-            biaya: "Rp 1.250.000",
-            catatanDiagnosis: "Kabel fleksibel LCD longgar dan konektor perlu penggantian."
-        },
-        {
-            id: "#1028",
-            customerId: "CUST001",
-            customerNama: "Elisya Dwi Agustin",
-            pelanggan: "Elisya Dwi Agustin",
-            customerUsername: "elisya",
-            customerEmail: "elisya359@gmail.com",
-            customerTelepon: "08816716281",
-            perangkat: "Laptop ASUS VivoBook",
-            keluhan: "Beberapa tombol keyboard tidak berfungsi",
-            status: "Diagnosis",
-            teknisiId: "TEC001",
-            teknisiNama: "Nur Aini",
-            teknisi: "Nur Aini",
-            teknisiUsername: "aini",
-            teknisiEmail: "ifynuraini@gmail.com",
-            tanggal: "3 Okt 2026",
-            estimasiBiaya: "Rp 450.000",
-            biaya: "Rp 450.000",
-            catatanDiagnosis: "Jalur matrix keyboard mengalami korosi, disarankan ganti keyboard baru."
-        },
-        {
-            id: "#1026",
-            customerId: "CUST001",
-            customerNama: "Elisya Dwi Agustin",
-            pelanggan: "Elisya Dwi Agustin",
-            customerUsername: "elisya",
-            customerEmail: "elisya359@gmail.com",
-            customerTelepon: "08816716281",
-            perangkat: "Lenovo ThinkPad",
-            keluhan: "Baterai cepat habis dan overheat",
-            status: "Selesai",
-            teknisiId: "TEC001",
-            teknisiNama: "Nur Aini",
-            teknisi: "Nur Aini",
-            teknisiUsername: "aini",
-            teknisiEmail: "ifynuraini@gmail.com",
-            tanggal: "25 Sept 2026",
-            tglSelesai: "25 Sept 2026",
-            tglSelesaiSingkat: "25 Sept 2026",
-            estimasiBiaya: "Rp 650.000",
-            biaya: "Rp 650.000",
-            tindakanPerbaikan: "Pembersihan kipas, penggantian thermal paste, dan baterai baru selesai diuji.",
-            catatanDiagnosis: "Pembersihan kipas, penggantian thermal paste, dan baterai baru selesai diuji."
-        }
-    ],
+        const chatbot = DATA_SERVIQO.chatbotConfig || {};
+        const mirrors = {
+            serviqo_registered_users: users,
+            registeredUsers: users,
+            registeredCustomers: users.filter(u => u.role === "customer"),
+            teknisiTambahan: users.filter(u => u.role === "teknisi"),
+            adminProfiles: profiles.admin,
+            teknisiProfiles: profiles.teknisi,
+            customerProfiles: profiles.customer,
+            teknisiUpdates: {},
+            tiketTambahan: DATA_SERVIQO.tiket,
+            tiketUpdates: {},
+            sukuCadangTambahan: DATA_SERVIQO.sukuCadang,
+            sukuCadangUpdates: {},
+            sukuCadangRequestUpdates: {},
+            stokSukuCadangTambahan: DATA_SERVIQO.stokSukuCadang,
+            stokSukuCadangUpdates: {},
+            chatAdminThreads,
+            omnichannelChats,
+            pembayaranCustomer: __serviqoData.pembayaranCustomer || [],
+            serviceCenterInfo: DATA_SERVIQO.serviceCenterInfo,
+            chatbotConfig: {
+                active: chatbot.aktif !== false,
+                isActive: chatbot.aktif !== false,
+                name: chatbot.nama || "",
+                botName: chatbot.nama || "",
+                description: chatbot.deskripsi || chatbot.instruksi || "",
+                welcomeMessage: chatbot.deskripsi || chatbot.instruksi || ""
+            },
+            notifSettings,
+            chatbotSimMessages: DATA_SERVIQO.chatbotSimMessages,
+            notifikasi: DATA_SERVIQO.notifikasi
+        };
+        Object.entries(mirrors).forEach(([key, value]) => {
+            __serviqoOriginalSetItem(key, JSON.stringify(value));
+        });
+    } finally {
+        __serviqoSeeding = false;
+    }
+}
 
-    // 3. DATA PENGAJUAN SUKU CADANG TEKNISI (AINI -> ADMIN BILA)
-    sukuCadang: [
-        {
-            id: "REQ-001",
-            idTiket: "#1027",
-            perangkat: "MacBook Air M1",
-            teknisi: "Nur Aini",
-            teknisiEmail: "ifynuraini@gmail.com",
-            komponen: "Kabel Fleksibel LCD MacBook",
-            jumlah: 1,
-            harga: "Rp 350.000",
-            status: "Disetujui",
-            tanggal: "2 Okt 2026"
-        },
-        {
-            id: "REQ-002",
-            idTiket: "#1028",
-            perangkat: "Laptop ASUS VivoBook",
-            teknisi: "Nur Aini",
-            teknisiEmail: "ifynuraini@gmail.com",
-            komponen: "Keyboard Laptop ASUS",
-            jumlah: 1,
-            harga: "Rp 300.000",
-            status: "Menunggu Persetujuan",
-            tanggal: "3 Okt 2026"
-        }
-    ],
+const __serviqoSyncKeys = new Set([
+    "serviqo_registered_users", "registeredUsers", "registeredCustomers", "teknisiTambahan",
+    "adminProfiles", "teknisiProfiles", "customerProfiles", "teknisiUpdates",
+    "tiketTambahan", "tiketUpdates", "sukuCadangTambahan", "sukuCadangUpdates",
+    "sukuCadangRequestUpdates", "stokSukuCadangTambahan", "stokSukuCadangUpdates",
+    "chatAdminThreads", "omnichannelChats", "pembayaranCustomer", "serviceCenterInfo",
+    "chatbotConfig", "notifSettings", "chatbotSimMessages", "notifikasiUpdates"
+]);
 
-    // 4. DATA STOK GUDANG SUKU CADANG
-    stokSukuCadang: [
-        { kode: "SC-001", nama: "Keyboard Laptop ASUS", kategori: "Keyboard", stok: 10, harga: "Rp 300.000" },
-        { kode: "SC-002", nama: "Layar LCD Lenovo ThinkPad", kategori: "Layar", stok: 12, harga: "Rp 950.000" },
-        { kode: "SC-003", nama: "Baterai MacBook Air M1", kategori: "Baterai", stok: 5, harga: "Rp 850.000" },
-        { kode: "SC-004", nama: "Engsel Layar Acer Aspire", kategori: "Engsel", stok: 8, harga: "Rp 200.000" },
-        { kode: "SC-005", nama: "RAM SODIMM 8GB DDR4", kategori: "RAM", stok: 15, harga: "Rp 400.000" },
-        { kode: "SC-006", nama: "SSD M.2 NVMe 512GB", kategori: "Penyimpanan", stok: 7, harga: "Rp 750.000" }
-    ],
 
-    // 5. DATA CHAT OMNICHANNEL (ELISYA <-> ADMIN BILA)
-    chats: [
-        {
-            id: "CHAT-001",
-            customerNama: "Elisya Dwi Agustin",
-            customerEmail: "elisya359@gmail.com",
-            customerTelepon: "08816716281",
-            channel: "WhatsApp",
-            pesanTerakhir: "Baik kak, saya setuju untuk perbaikan MacBook #1027.",
-            waktu: "10.45",
-            unread: 1,
-            messages: [
-                { sender: "customer", text: "Halo admin, bagaimana perkembangan servis MacBook saya (#1027)?", time: "10.30" },
-                { sender: "admin", text: "Halo Kak Elisya! Teknisi Nur Aini sudah mengecek unitnya, estimasi biaya Rp 1.250.000. Apakah berkenan dilanjutkan?", time: "10.38" },
-                { sender: "customer", text: "Baik kak, saya setuju untuk perbaikan MacBook #1027.", time: "10.45" }
-            ]
-        }
-    ],
+function __serviqoSanitizeMirror(rawValue) {
+    try {
+        const value = JSON.parse(rawValue);
+        const strip = item => {
+            if (Array.isArray(item)) return item.map(strip);
+            if (item && typeof item === "object") {
+                const copy = {};
+                Object.entries(item).forEach(([k, v]) => {
+                    if (/^(password|passBaru|newPassword|confirmPassword|passwordBaru)$/i.test(k)) return;
+                    copy[k] = strip(v);
+                });
+                return copy;
+            }
+            return item;
+        };
+        return JSON.stringify(strip(value));
+    } catch (e) { return rawValue; }
+}
+let __serviqoLastSyncError = "";
+function __serviqoSync(key, rawValue) {
+    if (__serviqoSeeding || !__serviqoSyncKeys.has(key)) return true;
+    const session = __serviqoSession();
+    // Register dan lupa password ditangani endpoint auth tersendiri.
+    if (!session || !session.token) {
+        __serviqoLastSyncError = "Data belum tersimpan ke database karena sesi login tidak ditemukan. Silakan login kembali.";
+        window.SERVIQO_BACKEND_ERROR = __serviqoLastSyncError;
+        return false;
+    }
+    if (__serviqoLastSync[key] === rawValue) return;
+    let value;
+    try { value = JSON.parse(rawValue); } catch (e) { __serviqoLastSyncError = 'Data yang akan disimpan tidak valid.'; return false; }
+    const result = __serviqoRequest("POST", "/api/sync/" + encodeURIComponent(key), { value });
+    if (result.ok) {
+        __serviqoLastSync[key] = rawValue;
+        __serviqoLastSyncError = "";
+        window.SERVIQO_BACKEND_ERROR = "";
+        return true;
+    }
+    __serviqoLastSyncError = result.message || "Data gagal tersimpan ke database.";
+    console.warn("[ServiQo] Gagal menyimpan ke database:", key, __serviqoLastSyncError);
+    window.SERVIQO_BACKEND_ERROR = __serviqoLastSyncError;
+    if (window.__serviqoLastAlertedSyncError !== __serviqoLastSyncError) {
+        window.__serviqoLastAlertedSyncError = __serviqoLastSyncError;
+        alert("Data belum tersimpan ke database: " + __serviqoLastSyncError);
+    }
+    return false;
+}
 
-    // 6. INFORMASI SERVICE CENTER
-    serviceCenterInfo: {
-        nama: "USH Service Center",
-        telepon: "08182802940",
-        email: "wandanisalsabilaputri@gmail.com",
-        alamat: "Jl. Pendidikan No.1, Surakarta",
-        jamOperasional: "Senin-Sabtu, 08.00-17.00"
+// Halaman lama banyak yang menyimpan langsung ke localStorage.
+// Setiap penyimpanan data penting diteruskan ke backend/database.
+localStorage.setItem = function (key, value) {
+    const ok = __serviqoSync(String(key), String(value));
+    // Cermin browser hanya diperbarui setelah backend menerima data utama.
+    // Kunci pilihan halaman tetap langsung disimpan lokal.
+    if (ok || !__serviqoSyncKeys.has(String(key))) {
+        __serviqoOriginalSetItem(key, __serviqoSyncKeys.has(String(key)) ? __serviqoSanitizeMirror(String(value)) : value);
+    }
+    return ok;
+};
+localStorage.removeItem = function (key) {
+    __serviqoOriginalRemoveItem(key);
+    if (String(key) === "userLogin") {
+        [
+            ...__serviqoSyncKeys, "notifikasi", "selectedTicketId", "selectedTiketId",
+            "selectedRiwayatId", "selectedBayarTiket", "selectedInboxCustomer",
+            "selectedProductQuery", "selectedServicePreset"
+        ].forEach(k => __serviqoOriginalRemoveItem(k));
     }
 };
 
-// =========================================================================
-// ENGINE INTEGRASI DATABASE TERPUSAT (ServiQoDB)
-// =========================================================================
+if (__serviqoBootstrapOk) __serviqoSeedLocalStorage();
+
 const ServiQoDB = {
+    apiBase: SERVIQO_API_BASE,
+    getLastSyncError() { return __serviqoLastSyncError || window.SERVIQO_BACKEND_ERROR || ""; },
+    assertSyncOk() {
+        const message = this.getLastSyncError();
+        if (message) throw new Error(message);
+        return true;
+    },
+    getNotifications() { return (DATA_SERVIQO.notifikasi || []).slice(); },
+    markNotificationsRead(ids) {
+        const result = __serviqoRequest("POST", "/api/notifikasi/read", { ids: ids || [] });
+        if (!result.ok) throw new Error(result.message);
+        const wanted = new Set((ids || []).map(Number));
+        DATA_SERVIQO.notifikasi.forEach(n => { if (wanted.has(Number(n.id))) n.isRead = true; });
+        return true;
+    },
+    markAllNotificationsRead() {
+        const result = __serviqoRequest("POST", "/api/notifikasi/read", { markAllRead: true });
+        if (!result.ok) throw new Error(result.message);
+        DATA_SERVIQO.notifikasi.forEach(n => { n.isRead = true; });
+        return true;
+    },
+
     getJSON(key, fallback) {
         try {
             const raw = localStorage.getItem(key);
             return raw ? JSON.parse(raw) : fallback;
-        } catch (e) {
-            return fallback;
-        }
+        } catch (e) { return fallback; }
     },
-
     setJSON(key, value) {
         localStorage.setItem(key, JSON.stringify(value));
     },
-
     normalizeTicketId(id) {
         return String(id || "").trim().toLowerCase().replace(/^#/, "");
     },
-
-    // --- MANAJEMEN AKUN (REGISTER, LOGIN, PROFIL, LUPA PASSWORD) ---
     getAllUsers() {
-        const regUsers = this.getJSON("serviqo_registered_users", []);
-        const regUsersLegacy = this.getJSON("registeredUsers", []);
-        const regCustomers = this.getJSON("registeredCustomers", []);
-        const techExtra = this.getJSON("teknisiTambahan", []);
-
-        const adminProfiles = this.getJSON("adminProfiles", {});
-        const teknisiProfiles = this.getJSON("teknisiProfiles", {});
-        const customerProfiles = this.getJSON("customerProfiles", {});
-        const teknisiUpdates = this.getJSON("teknisiUpdates", {});
-        const resetPasswords = this.getJSON("resetPasswords", {});
-
-        const userMap = new Map();
-
-        const rawList = [
-            ...DATA_SERVIQO.users,
-            ...regCustomers.filter(Boolean).map(c => ({ ...c, role: c.role || "customer" })),
-            ...techExtra.filter(Boolean).map(t => ({ ...t, role: t.role || "teknisi" })),
-            ...regUsersLegacy.filter(Boolean),
-            ...regUsers.filter(Boolean)
-        ];
-
-        rawList.forEach(u => {
-            const emailKey = (u.email || "").trim().toLowerCase();
-            if (!emailKey) return;
-
-            const existing = userMap.get(emailKey) || {};
-            const role = String(u.role || existing.role || "customer").trim().toLowerCase();
-            const merged = {
-                ...existing,
-                ...u,
-                email: emailKey,
-                role: role,
-                password: u.password ? u.password : existing.password
-            };
-
-            const profStore = role === "admin"
-                ? adminProfiles
-                : (role === "teknisi" ? teknisiProfiles : customerProfiles);
-            const prof = profStore[emailKey] || {};
-            const techUpd = role === "teknisi" ? (teknisiUpdates[emailKey] || {}) : {};
-
-            userMap.set(emailKey, {
-                ...merged,
-                ...techUpd,
-                role: role,
-                nama: prof.nama || techUpd.nama || merged.nama,
-                username: (prof.username || merged.username || emailKey.split("@")[0]).trim(),
-                hp: prof.hp || prof.telepon || techUpd.hp || merged.hp || merged.telepon || "",
-                telepon: prof.telepon || prof.hp || techUpd.hp || merged.telepon || merged.hp || "",
-                displayEmail: prof.displayEmail || u.email || emailKey,
-                password: prof.password || resetPasswords[emailKey] || merged.password,
-                alamat: prof.alamat || merged.alamat || "Surakarta",
-                foto: prof.foto || merged.foto || ""
-            });
-        });
-
-        return Array.from(userMap.values());
+        return DATA_SERVIQO.users.slice();
     },
-
     registerUser(payload) {
-        const nama = (payload.nama || payload.username || "").trim();
-        const username = (payload.username || nama.split(" ")[0] || "").trim().toLowerCase();
-        const email = (payload.email || "").trim().toLowerCase();
-        const hp = (payload.hp || payload.telepon || "").trim();
-        const password = (payload.password || "").trim();
-        const role = (payload.role || "customer").trim().toLowerCase();
-
-        if (!username || !email || !hp || !password) {
-            return { ok: false, message: "Semua kolom wajib diisi!" };
-        }
-
-        const allUsers = this.getAllUsers();
-        const presetEmails = DATA_SERVIQO.users.map(u => u.email.toLowerCase());
-        const presetUsernames = DATA_SERVIQO.users.map(u => u.username.toLowerCase());
-
-        const duplicateUser = allUsers.find(u =>
-            (u.email === email || u.username.toLowerCase() === username) &&
-            !presetEmails.includes(u.email) &&
-            !presetUsernames.includes(u.username.toLowerCase())
-        );
-
-        if (duplicateUser) {
-            return { ok: false, message: "Username atau Email sudah terdaftar. Silakan gunakan yang lain atau langsung Login." };
-        }
-
-        const existingPreset = DATA_SERVIQO.users.find(u => u.email.toLowerCase() === email || u.username.toLowerCase() === username);
-        const newUserObj = {
-            id: existingPreset ? existingPreset.id : `${role.toUpperCase().slice(0, 4)}${Date.now().toString().slice(-3)}`,
-            nama: nama || (existingPreset ? existingPreset.nama : username),
-            username: username,
-            email: existingPreset ? existingPreset.email.toLowerCase() : email,
-            hp: hp,
-            telepon: hp,
-            password: password,
-            role: existingPreset ? existingPreset.role : role,
-            alamat: payload.alamat || "Surakarta"
-        };
-
-        // Simpan ke serviqo_registered_users
-        const regUsers = this.getJSON("serviqo_registered_users", []).filter(u => u && u.email && u.email.toLowerCase() !== newUserObj.email);
-        regUsers.push(newUserObj);
-        this.setJSON("serviqo_registered_users", regUsers);
-
-        // Sinkronkan juga ke registeredUsers agar terbaca halaman yang memakai key lama
-        const regUsersLegacy = this.getJSON("registeredUsers", []).filter(u => u && u.email && u.email.toLowerCase() !== newUserObj.email);
-        regUsersLegacy.push(newUserObj);
-        this.setJSON("registeredUsers", regUsersLegacy);
-
-        // Sinkronkan juga ke storage spesifik role agar terbaca di seluruh halaman lama & baru
-        if (newUserObj.role === "customer") {
-            const regCust = this.getJSON("registeredCustomers", []).filter(c => c && c.email && c.email.toLowerCase() !== newUserObj.email);
-            regCust.push(newUserObj);
-            this.setJSON("registeredCustomers", regCust);
-        } else if (newUserObj.role === "teknisi" && !existingPreset) {
-            const techExtra = this.getJSON("teknisiTambahan", []).filter(t => t && t.email && t.email.toLowerCase() !== newUserObj.email);
-            techExtra.push({
-                ...newUserObj,
-                spesialisasi: "Laptop",
-                status: "Aktif",
-                tugasAktif: 0,
-                maksTugas: 10,
-                selesai: 0
-            });
-            this.setJSON("teknisiTambahan", techExtra);
-        }
-
-        return { ok: true, user: newUserObj, message: "Registrasi berhasil! Data akun telah tersimpan ke database." };
+        const result = __serviqoRequest("POST", "/api/auth/register", payload || {});
+        if (!result.ok) return { ok: false, message: result.message };
+        return { ok: true, user: result.data.user, message: result.data.message };
     },
-
     loginUser(identifier, password, expectedRole) {
-        const key = (identifier || "").trim().toLowerCase();
-        const pass = (password || "").trim();
-
-        if (!key || !pass) {
-            return { ok: false, message: "Username/Email dan Password wajib diisi!" };
-        }
-
-        const allUsers = this.getAllUsers();
-        const matched = allUsers.find(u =>
-            (u.username.toLowerCase() === key ||
-             u.email.toLowerCase() === key ||
-             (u.displayEmail && u.displayEmail.toLowerCase() === key)) &&
-            u.password === pass &&
-            (!expectedRole || u.role === expectedRole)
-        );
-
-        if (!matched) {
-            return { ok: false, message: "Username/Email atau Password salah, atau akun tidak sesuai role ini!" };
-        }
-
-        if (matched.role === "teknisi" && String(matched.status || "Aktif").toLowerCase() === "tidak aktif") {
-            return { ok: false, message: `Akun teknisi ${matched.nama} berstatus Tidak Aktif. Hubungi Admin.` };
-        }
-
-        const sessionData = {
-            id: matched.id,
-            nama: matched.nama,
-            username: matched.username,
-            email: matched.displayEmail || matched.email,
-            displayEmail: matched.displayEmail || matched.email,
-            accountEmail: matched.email,
-            hp: matched.hp,
-            telepon: matched.telepon || matched.hp,
-            role: matched.role
-        };
-
-        this.setJSON("userLogin", sessionData);
-        return { ok: true, user: sessionData };
+        const result = __serviqoRequest("POST", "/api/auth/login", {
+            identifier, password, role: expectedRole
+        });
+        if (!result.ok) return { ok: false, message: result.message };
+        __serviqoOriginalSetItem("userLogin", JSON.stringify(result.data.user));
+        return { ok: true, user: result.data.user };
     },
-
-    resetPassword(identifier, newPassword) {
-        const key = (identifier || "").trim().toLowerCase();
-        const allUsers = this.getAllUsers();
-        const targetUser = allUsers.find(u =>
-            u.username.toLowerCase() === key ||
-            u.email.toLowerCase() === key ||
-            (u.displayEmail && u.displayEmail.toLowerCase() === key)
-        );
-
-        if (!targetUser) {
-            return { ok: false, message: "Username atau Email tidak ditemukan di database." };
-        }
-
-        const profileKey = targetUser.role === "admin"
-            ? "adminProfiles"
-            : (targetUser.role === "teknisi" ? "teknisiProfiles" : "customerProfiles");
-
-        const profiles = this.getJSON(profileKey, {});
-        profiles[targetUser.email] = {
-            ...(profiles[targetUser.email] || {}),
-            password: newPassword
-        };
-        this.setJSON(profileKey, profiles);
-
-        const resetPasswords = this.getJSON("resetPasswords", {});
-        resetPasswords[targetUser.email] = newPassword;
-        this.setJSON("resetPasswords", resetPasswords);
-
-        return { ok: true, user: targetUser };
+    requestPasswordReset(identifier, role) {
+        const result = __serviqoRequest("POST", "/api/auth/request-password-reset", { identifier, role });
+        if (!result.ok) return { ok: false, message: result.message };
+        return { ok: true, resetToken: result.data.resetToken, expiresInMinutes: result.data.expiresInMinutes, message: result.data.message };
     },
-
-    // --- MANAJEMEN TIKET SERVIS ---
+    resetPassword(identifier, newPassword, resetToken, role) {
+        const result = __serviqoRequest("POST", "/api/auth/reset-password", { identifier, newPassword, resetToken, role });
+        if (!result.ok) return { ok: false, message: result.message };
+        return { ok: true, message: result.data.message };
+    },
+    changePassword(oldPassword, newPassword) {
+        const result = __serviqoRequest("POST", "/api/auth/change-password", { oldPassword, newPassword });
+        return result.ok ? { ok: true } : { ok: false, message: result.message };
+    },
     getAllTickets() {
         const tambahan = this.getJSON("tiketTambahan", []);
         const updates = this.getJSON("tiketUpdates", {});
         const map = new Map();
-
-        const getUpdateForId = (id) => {
-            if (!id) return {};
-            const norm = this.normalizeTicketId(id);
-            if (updates[id]) return updates[id];
-            if (updates[norm]) return updates[norm];
-            if (updates[`#${norm}`]) return updates[`#${norm}`];
-            const foundKey = Object.keys(updates).find(k => this.normalizeTicketId(k) === norm);
-            return foundKey ? (updates[foundKey] || {}) : {};
-        };
-
         [...tambahan, ...DATA_SERVIQO.tiket].forEach(t => {
             if (!t || !t.id) return;
-            const normId = this.normalizeTicketId(t.id);
-            if (map.has(normId)) return;
-            map.set(normId, { ...t, ...getUpdateForId(t.id) });
+            const norm = this.normalizeTicketId(t.id);
+            if (map.has(norm)) return;
+            map.set(norm, { ...t, ...(updates[t.id] || updates[norm] || updates["#" + norm] || {}) });
         });
-
         return Array.from(map.values());
     },
-
     addTicket(ticketData) {
         const all = this.getAllTickets();
-        let maxNum = 1028;
+        let maxNum = 1000;
         all.forEach(t => {
             const num = parseInt(String(t.id || "").replace(/[^\d]/g, ""), 10);
             if (!isNaN(num) && num > maxNum) maxNum = num;
         });
-
-        const newId = ticketData.id || `#${maxNum + 1}`;
-        const defaultTech = this.getAllUsers().find(u => u.role === "teknisi") || DATA_SERVIQO.users[1];
-
+        const session = __serviqoSession() || {};
         const newTicket = {
-            id: newId,
-            customerId: ticketData.customerId || "CUST001",
-            customerNama: ticketData.customerNama || ticketData.pelanggan || "Elisya Dwi Agustin",
-            pelanggan: ticketData.customerNama || ticketData.pelanggan || "Elisya Dwi Agustin",
-            customerUsername: ticketData.customerUsername || "elisya",
-            customerEmail: (ticketData.customerEmail || "elisya359@gmail.com").toLowerCase(),
-            customerTelepon: ticketData.customerTelepon || "08816716281",
+            ...ticketData,
+            id: ticketData.id || `#${maxNum + 1}`,
+            customerId: ticketData.customerId || (session.role === "customer" ? session.id || "" : ""),
+            customerNama: ticketData.customerNama || ticketData.pelanggan || (session.role === "customer" ? session.nama || "" : ""),
+            pelanggan: ticketData.customerNama || ticketData.pelanggan || (session.role === "customer" ? session.nama || "" : ""),
+            customerUsername: ticketData.customerUsername || (session.role === "customer" ? session.username || "" : ""),
+            customerEmail: String(ticketData.customerEmail || (session.role === "customer" ? session.accountEmail || session.email || "" : "")).toLowerCase(),
+            customerTelepon: ticketData.customerTelepon || (session.role === "customer" ? session.hp || session.telepon || "" : ""),
             perangkat: ticketData.perangkat || "-",
             keluhan: ticketData.keluhan || "-",
             status: ticketData.status || "Tiket Baru",
-            teknisiId: ticketData.teknisiId || defaultTech.id,
-            teknisiNama: ticketData.teknisiNama || defaultTech.nama,
-            teknisi: ticketData.teknisiNama || defaultTech.nama,
-            teknisiEmail: ticketData.teknisiEmail || defaultTech.email,
+            prioritas: ticketData.prioritas || "Sedang",
+            teknisiId: ticketData.teknisiId || "",
+            teknisiNama: ticketData.teknisiNama || "",
+            teknisi: ticketData.teknisiNama || ticketData.teknisi || "",
+            teknisiEmail: ticketData.teknisiEmail || "",
             tanggal: ticketData.tanggal || new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
-            estimasiBiaya: ticketData.estimasiBiaya || "Menunggu Diagnosis",
-            biaya: ticketData.estimasiBiaya || "Menunggu Diagnosis",
-            catatanDiagnosis: ticketData.catatanDiagnosis || "Menunggu pemeriksaan teknisi."
+            estimasiBiaya: ticketData.estimasiBiaya || "Belum ada estimasi",
+            biaya: ticketData.biaya || ticketData.estimasiBiaya || "Belum ada estimasi",
+            catatanDiagnosis: ticketData.catatanDiagnosis || ""
         };
-
+        const result = __serviqoRequest("POST", "/api/sync/tiketTambahan", { value: [newTicket] });
+        if (!result.ok) throw new Error(result.message);
+        DATA_SERVIQO.tiket.unshift(newTicket);
         const tambahan = this.getJSON("tiketTambahan", []);
         tambahan.unshift(newTicket);
-        this.setJSON("tiketTambahan", tambahan);
+        __serviqoSeeding = true;
+        __serviqoOriginalSetItem("tiketTambahan", JSON.stringify(tambahan));
+        __serviqoSeeding = false;
         return newTicket;
     },
-
     updateTicket(ticketId, changes) {
         const updates = this.getJSON("tiketUpdates", {});
-        const norm = this.normalizeTicketId(ticketId);
-        const existingKey = Object.keys(updates).find(k => this.normalizeTicketId(k) === norm) || ticketId;
-        updates[existingKey] = {
-            ...(updates[existingKey] || {}),
-            ...changes
-        };
-        this.setJSON("tiketUpdates", updates);
+        updates[ticketId] = { ...(updates[ticketId] || {}), ...changes };
+        // localStorage.setItem sudah diteruskan ke database oleh connector di atas.
+        const ok = localStorage.setItem("tiketUpdates", JSON.stringify(updates));
+        if (ok === false) throw new Error(this.getLastSyncError() || "Perubahan tiket gagal tersimpan ke database.");
+        const ticket = DATA_SERVIQO.tiket.find(t => this.normalizeTicketId(t.id) === this.normalizeTicketId(ticketId));
+        if (ticket) Object.assign(ticket, changes);
     },
-
-    // --- MANAJEMEN PENGAJUAN SUKU CADANG ---
     getAllPartRequests() {
         const tambahan = this.getJSON("sukuCadangTambahan", []);
-        const updatesMain = this.getJSON("sukuCadangUpdates", {});
-        const updatesAlt = this.getJSON("sukuCadangRequestUpdates", {});
-        return [...tambahan, ...DATA_SERVIQO.sukuCadang].filter(Boolean).map(item => {
-            const idTiket = item.idTiket || item.tiketId || "-";
-            const komponen = item.komponen || item.namaKomponen || item.nama || "-";
-            const teknisi = item.teknisi || item.teknisiNama || "-";
-            const compositeKey = `${idTiket}_${komponen}_${teknisi}`;
-            return {
-                ...item,
-                ...(updatesAlt[item.id] || {}),
-                ...(updatesMain[compositeKey] || {}),
-                ...(updatesMain[item.id] || {})
-            };
+        const map = new Map();
+        [...tambahan, ...DATA_SERVIQO.sukuCadang].forEach(item => {
+            if (item && item.id && !map.has(item.id)) map.set(item.id, item);
         });
+        return Array.from(map.values());
     },
-
     addPartRequest(reqData) {
-        const tambahan = this.getJSON("sukuCadangTambahan", []);
+        if (!reqData || !reqData.idTiket || !reqData.komponen) {
+            throw new Error("Nomor tiket dan nama komponen wajib diisi untuk pengajuan suku cadang.");
+        }
+        const session = __serviqoSession() || {};
         const newReq = {
             id: `REQ-${Date.now()}`,
-            idTiket: reqData.idTiket || "#1027",
+            idTiket: reqData.idTiket,
             perangkat: reqData.perangkat || "-",
-            teknisi: reqData.teknisi || "Nur Aini",
-            teknisiEmail: (reqData.teknisiEmail || "ifynuraini@gmail.com").toLowerCase(),
+            teknisi: reqData.teknisi || session.nama || "",
+            teknisiEmail: String(reqData.teknisiEmail || session.accountEmail || session.email || "").toLowerCase(),
             komponen: reqData.komponen,
             jumlah: Number(reqData.jumlah) || 1,
-            harga: reqData.harga || "Rp 250.000",
+            harga: reqData.harga || "",
             status: "Menunggu Persetujuan",
             tanggal: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
         };
-        tambahan.unshift(newReq);
-        this.setJSON("sukuCadangTambahan", tambahan);
+        const result = __serviqoRequest("POST", "/api/sync/sukuCadangTambahan", { value: [newReq] });
+        if (!result.ok) throw new Error(result.message);
+        DATA_SERVIQO.sukuCadang.unshift(newReq);
         return newReq;
+    },
+    getAllStockParts() {
+        return DATA_SERVIQO.stokSukuCadang.map(item => ({ ...item }));
+    },
+    updateStockPart(kode, stok) {
+        const item = DATA_SERVIQO.stokSukuCadang.find(p => p.kode === kode);
+        if (item) item.stok = Number(stok) || 0;
+        const result = __serviqoRequest("POST", "/api/sync/stokSukuCadangUpdates", { value: { [kode]: Number(stok) || 0 } });
+        if (!result.ok) throw new Error(result.message);
+        return true;
+    },
+    addStockPart(part) {
+        const result = __serviqoRequest("POST", "/api/sync/stokSukuCadangTambahan", { value: [part] });
+        if (!result.ok) throw new Error(result.message);
+        if (!DATA_SERVIQO.stokSukuCadang.some(p => p.kode === part.kode)) DATA_SERVIQO.stokSukuCadang.push(part);
+        return true;
+    },
+    updateServiceCenterInfo(info) {
+        DATA_SERVIQO.serviceCenterInfo = { ...info };
+        const result = __serviqoRequest("POST", "/api/sync/serviceCenterInfo", { value: info });
+        if (!result.ok) throw new Error(result.message);
+        return true;
+    },
+    uploadFile(file) {
+        if (!file) return null;
+        try {
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", SERVIQO_API_BASE + "/api/upload", false);
+            xhr.setRequestHeader("Content-Type", file.type || "image/jpeg");
+            xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name || "gambar.jpg"));
+            const session = __serviqoSession();
+            if (session && session.token) xhr.setRequestHeader("Authorization", "Bearer " + session.token);
+            xhr.send(file);
+            const data = JSON.parse(xhr.responseText || "{}");
+            if (xhr.status < 200 || xhr.status >= 300) throw new Error(data.message || "Upload gambar gagal.");
+            return data.path;
+        } catch (e) { throw new Error(e.message || "Upload gambar gagal. Pastikan backend dan Laragon menyala."); }
     }
 };
 
-// Sinkronisasi ringan serviqo_registered_users -> registeredUsers (tanpa menimpa data yang sudah ada)
-(function syncLegacyRegisteredUsers() {
-    try {
-        const modern = ServiQoDB.getJSON("serviqo_registered_users", []);
-        if (!Array.isArray(modern) || modern.length === 0) return;
-
-        const legacy = ServiQoDB.getJSON("registeredUsers", []);
-        const legacyList = Array.isArray(legacy) ? legacy : [];
-        const legacyEmails = new Set(
-            legacyList.filter(u => u && u.email).map(u => u.email.trim().toLowerCase())
-        );
-
-        let changed = false;
-        modern.forEach(u => {
-            if (!u || !u.email) return;
-            const emailKey = u.email.trim().toLowerCase();
-            if (!legacyEmails.has(emailKey)) {
-                legacyList.push(u);
-                legacyEmails.add(emailKey);
-                changed = true;
+// Lonceng pada semua halaman memakai tabel notifikasi dari database.
+// Markup dan class yang sudah ada dipertahankan.
+function __serviqoRenderDatabaseNotifications() {
+    const list = document.getElementById("notifList");
+    if (!list) return;
+    const escapeHtml = value => String(value == null ? "" : value)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    const notifications = (DATA_SERVIQO.notifikasi || []).slice(0, 20);
+    const unreadCount = (DATA_SERVIQO.notifikasi || []).filter(n => !n.isRead).length;
+    const header = list.parentElement && list.parentElement.querySelector(".notif-header");
+    if (header) header.textContent = unreadCount ? `Notifikasi Baru (${unreadCount})` : "Notifikasi";
+    if (!notifications.length) {
+        list.innerHTML = '<div class="notif-item">Belum ada notifikasi baru.</div>';
+        return;
+    }
+    list.innerHTML = notifications.map(n => {
+        const ticket = n.tiketId ? ` data-ticket="${escapeHtml(n.tiketId)}"` : "";
+        const unread = n.isRead ? "" : " <strong>(baru)</strong>";
+        return `<div class="notif-item" data-notification-id="${escapeHtml(n.id)}"${ticket}><strong>${escapeHtml(n.judul)}:</strong> ${escapeHtml(n.pesan)}${unread}</div>`;
+    }).join("");
+    list.querySelectorAll("[data-notification-id]").forEach(item => {
+        item.addEventListener("click", () => {
+            const id = Number(item.getAttribute("data-notification-id"));
+            try { ServiQoDB.markNotificationsRead([id]); } catch (e) { console.warn(e.message); }
+            const ticketId = item.getAttribute("data-ticket");
+            if (!ticketId) { __serviqoRenderDatabaseNotifications(); return; }
+            try { localStorage.setItem("selectedTicketId", ticketId); } catch (e) {}
+            const path = window.location.pathname;
+            if (path.includes("/admin/")) window.location.href = `tiket_detail.html?id=${encodeURIComponent(ticketId)}`;
+            else if (path.includes("/customer/")) window.location.href = `detail_tiket.html?id=${encodeURIComponent(ticketId)}`;
+            else if (path.includes("/teknisi/")) {
+                const text = item.textContent.toLowerCase();
+                if (text.includes("pengadaan") || text.includes("suku cadang")) window.location.href = "pengadaan_suku_cadang.html";
+                else if (text.includes("quality control") || text.includes("qc")) window.location.href = `detail_qc.html?id=${encodeURIComponent(ticketId)}`;
+                else window.location.href = `detail_tiket_diagnosis.html?id=${encodeURIComponent(ticketId)}`;
             }
         });
-
-        if (changed) {
-            ServiQoDB.setJSON("registeredUsers", legacyList);
-        }
-    } catch (e) {
-        // Abaikan jika penyimpanan browser tidak tersedia/penuh
-    }
-})();
+    });
+}
+document.addEventListener("DOMContentLoaded", () => {
+    // Beri kesempatan script halaman selesai, lalu ganti isi lonceng dengan data DB.
+    setTimeout(__serviqoRenderDatabaseNotifications, 0);
+});

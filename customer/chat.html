@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiQo - Chat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: #FFFFFF;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: #FFFFFF;
+            padding: 30px 20px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .logo img {
+            width: 50px;
+            height: auto;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .menu-item:hover {
+            background-color: #D6E8FF;
+        }
+
+        .menu-item.active {
+            background-color: #60AFFF;
+            color: #000;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* TOPBAR & NOTIFIKASI */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px 30px;
+            border-bottom: 3px solid #000;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .notification-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .notification-icon {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 300px;
+            background-color: #FFFFFF;
+            border: 1px solid #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notif-header {
+            background-color: #60AFFF;
+            color: #000;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 14px;
+            border-bottom: 1px solid #000;
+        }
+
+        .notif-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+            font-size: 13px;
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .notif-item:hover {
+            background-color: #EBF3FF;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+        
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* --- CHAT LAYOUT (SPLIT 2 KOLOM) --- */
+        .chat-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* KOLOM KIRI: DAFTAR CHAT */
+        .chat-sidebar {
+            width: 420px;
+            border-right: 3px solid #000;
+            display: flex;
+            flex-direction: column;
+            background-color: #FFFFFF;
+        }
+
+        .chat-sidebar-header {
+            padding: 20px 25px 15px 25px;
+        }
+
+        .chat-sidebar-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 15px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background-color: #F5F5F5;
+            border-radius: 8px;
+            padding: 10px 15px;
+            border: 1px solid #E0E0E0;
+        }
+
+        .search-box svg {
+            color: #000;
+            margin-right: 10px;
+        }
+
+        .search-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 14px;
+            width: 100%;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            cursor: pointer;
+            border-bottom: 1px solid #E0E0E0;
+            transition: 0.2s;
+        }
+
+        .chat-item:hover {
+            background-color: #F8F9FA;
+        }
+
+        .chat-item.active {
+            background-color: #CDE2FF;
+        }
+
+        .chat-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFF;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .chat-item-content {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .chat-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+
+        .chat-item-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #000;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item-time {
+            font-size: 12px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .chat-item-msg {
+            font-size: 13px;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* KOLOM KANAN: JENDELA OBROLAN */
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #FFFFFF;
+        }
+
+        .chat-window-header {
+            background-color: #B3D9FF;
+            border-bottom: 3px solid #000;
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-window-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #000;
+            color: #FFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chat-window-info h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #000;
+            line-height: 1.2;
+            transition: 0.3s;
+        }
+
+        .chat-window-status {
+            font-size: 12px;
+            color: #000;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        #adminConversation, #aiConversation {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message-wrapper {
+            display: flex;
+            flex-direction: column;
+            max-width: 90%;
+        }
+
+        .message-wrapper.admin {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+
+        .message-wrapper.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .bubble {
+            padding: 15px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #000;
+            line-height: 1.5;
+        }
+
+        .message-wrapper.admin .bubble {
+            background-color: #B3D9FF;
+        }
+
+        .message-wrapper.user .bubble {
+            background-color: #E2ECF8;
+        }
+
+        .msg-time {
+            font-size: 12px;
+            color: #000;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .message-wrapper.admin .msg-time {
+            align-self: flex-start;
+        }
+
+        .message-wrapper.user .msg-time {
+            align-self: flex-end;
+        }
+
+        .chat-input-area {
+            border-top: 3px solid #000;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background-color: #FFFFFF;
+        }
+
+        .chat-input {
+            flex: 1;
+            background-color: #F5F5F5;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 15px 20px;
+            font-size: 14px;
+            outline: none;
+            color: #000;
+        }
+
+        .action-icon {
+            cursor: pointer;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .action-icon:hover {
+            opacity: 0.7;
+        }
+
+        .btn-send {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .btn-send:hover {
+            opacity: 0.7;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <img src="logo.png" alt="Logo ServiQo">
+            <span>ServiQo</span>
+        </div>
+        
+        <a href="dashboard_customer.html" class="menu-item">Dashboard</a>
+        <a href="buat_permintaan.html" class="menu-item">Buat Permintaan Service</a>
+        <a href="tiket_saya.html" class="menu-item">Tiket Saya</a>
+        <a href="Produk&Layanan.html" class="menu-item">Produk & Layanan</a>
+        <a href="riwayat_service.html" class="menu-item">Riwayat Service</a>
+        <a href="chat.html" class="menu-item active">Chat</a>
+        <a href="profile.html" class="menu-item">Profile</a>
+
+        <a href="login_customer.html" class="menu-item logout" id="btnLogout">Keluar</a>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="topbar">
+            <div class="user-info">
+                <div class="notification-wrapper">
+                    <div class="notification-icon" id="bellIcon" title="Pemberitahuan">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </div>
+                    <div class="notification-dropdown" id="notifDropdown">
+                        <div class="notif-header">Notifikasi Baru</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                
+                <div class="profile-info" onclick="window.location.href='profile.html'">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span id="profileName">Customer</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-wrapper">
+            <!-- DAFTAR CHAT -->
+            <div class="chat-sidebar">
+                <div class="chat-sidebar-header">
+                    <h2>Daftar Chat</h2>
+                    <div class="search-box">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="chatSearchInput" placeholder="Cari percakapan...">
+                    </div>
+                </div>
+                
+                <div class="chat-list" id="chatListContainer">
+                    <!-- Chat Admin -->
+                    <div class="chat-item active" id="chatAdminBtn" data-name="Admin Service Center">
+                        <div class="chat-avatar">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        </div>
+                        <div class="chat-item-content">
+                            <div class="chat-item-top">
+                                <div class="chat-item-name">Admin Service Center</div>
+                                <div class="chat-item-time" id="adminLastTime">-</div>
+                            </div>
+                            <div class="chat-item-msg" id="adminLastMsg">Belum ada percakapan</div>
+                        </div>
+                    </div>
+
+                    <!-- Chat AI Assistant -->
+                    <div class="chat-item" id="chatAIBtn" data-name="Asisten Simulasi">
+                        <div class="chat-avatar">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>
+                        </div>
+                        <div class="chat-item-content">
+                            <div class="chat-item-top">
+                                <div class="chat-item-name">Asisten Simulasi</div>
+                                <div class="chat-item-time" id="aiLastTime">-</div>
+                            </div>
+                            <div class="chat-item-msg" id="aiLastMsg">Simulasi lokal, bukan AI nyata</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JENDELA OBROLAN AKTIF -->
+            <div class="chat-window">
+                <div class="chat-window-header">
+                    <div class="chat-window-avatar" id="activeChatIcon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    </div>
+                    <div class="chat-window-info">
+                        <h3 id="activeChatName">Admin Service Center</h3>
+                        <div class="chat-window-status" id="activeChatStatus">Chat tersimpan di database</div>
+                    </div>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    <div id="adminConversation"></div>
+                    <div id="aiConversation" style="display: none;"></div>
+                </div>
+
+                <div class="chat-input-area">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Tulis pesan....">
+                    
+                    <input type="file" id="fileAttachment" accept="image/jpeg,image/png,image/webp" style="display: none;">
+                    
+                    <div class="action-icon" id="btnAttachment" title="Lampirkan file">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                    </div>
+                    
+                    <button class="btn-send" id="btnSend" title="Kirim pesan">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panggil file pusat data dummy dari folder utama -->
+    <script src="../data_dummy.js"></script>
+
+    <script>
+        const btnSend = document.getElementById('btnSend');
+        const chatInput = document.getElementById('chatInput');
+        const adminConversation = document.getElementById('adminConversation');
+        const aiConversation = document.getElementById('aiConversation');
+        const chatMessages = document.getElementById('chatMessages');
+
+        function bukaDetailTiket(ticketId) {
+            localStorage.setItem("selectedTicketId", ticketId);
+            window.location.href = `detail_tiket.html?id=${encodeURIComponent(ticketId.replace("#", ""))}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function syncSidebarPreview(containerEl, msgElId, timeElId) {
+            const wrappers = containerEl.querySelectorAll('.message-wrapper');
+            if (wrappers.length > 0) {
+                const lastWrapper = wrappers[wrappers.length - 1];
+                const bubble = lastWrapper.querySelector('.bubble');
+                const time = lastWrapper.querySelector('.msg-time');
+                if (bubble) document.getElementById(msgElId).textContent = bubble.textContent;
+                if (time) document.getElementById(timeElId).textContent = time.textContent;
+            }
+        }
+
+        // 1. Cek sesi login di localStorage
+        const userLogin = JSON.parse(localStorage.getItem("userLogin"));
+        let accountEmail = "";
+        let customerNama = "Customer";
+
+        if (!userLogin || userLogin.role !== "customer") {
+            alert("Silakan login terlebih dahulu sebagai Customer.");
+            window.location.href = "login_customer.html";
+        } else {
+            accountEmail = (userLogin.accountEmail || userLogin.email || "").toLowerCase();
+            const customerProfiles = JSON.parse(localStorage.getItem("customerProfiles")) || {};
+            const savedProfile = customerProfiles[accountEmail] || {};
+            customerNama = savedProfile.nama || userLogin.nama || "Customer";
+
+            // Tampilkan nama customer di topbar
+            document.getElementById("profileName").textContent = customerNama;
+
+            // Ambil seluruh tiket terintegrasi (DATA_SERVIQO + tiketTambahan + tiketUpdates)
+            let semuaTiket = [];
+            if (typeof ServiQoDB !== "undefined") {
+                semuaTiket = ServiQoDB.getAllTickets();
+            } else {
+                const base = (typeof DATA_SERVIQO !== "undefined" && DATA_SERVIQO.tiket) ? DATA_SERVIQO.tiket : [];
+                const tambahan = JSON.parse(localStorage.getItem("tiketTambahan")) || [];
+                const updates = JSON.parse(localStorage.getItem("tiketUpdates")) || {};
+                semuaTiket = [...tambahan, ...base].map(t => ({ ...t, ...(updates[t.id] || {}) }));
+            }
+
+            const tiketSaya = semuaTiket.filter(t => {
+                const tEmail = (t.customerEmail || "").toLowerCase();
+                const s = (t.status || "").toLowerCase();
+                const isMilikCustomer =
+                    tEmail === accountEmail ||
+                    (userLogin.email && tEmail === userLogin.email.toLowerCase()) ||
+                    (userLogin.id && t.customerId === userLogin.id);
+                return isMilikCustomer && s !== "selesai" && !s.includes("batal");
+            });
+
+            // Render notifikasi lonceng sesuai tiket aktif milik user
+            const notifList = document.getElementById("notifList");
+            if (tiketSaya.length === 0) {
+                notifList.innerHTML = `<div class="notif-item">Belum ada notifikasi baru.</div>`;
+            } else {
+                notifList.innerHTML = tiketSaya.slice(0, 3).map(t => `
+                    <div class="notif-item" onclick="bukaDetailTiket('${t.id}')">
+                        <strong>Tiket ${t.id}:</strong> Status perangkat (${t.perangkat}) saat ini <em>${t.status}</em>.
+                    </div>
+                `).join("");
+            }
+
+            const dbChats = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.chats)) ? DATA_SERVIQO.chats : [];
+            const myThread = dbChats.find(c =>
+                (c.customerEmail || "").toLowerCase() === accountEmail ||
+                (userLogin.id && c.customerId === userLogin.id)
+            );
+            const myMessages = myThread && Array.isArray(myThread.messages) ? myThread.messages : [];
+            adminConversation.innerHTML = myMessages.length ? myMessages.map(m => `
+                <div class="message-wrapper ${m.sender === "customer" ? "user" : "admin"}">
+                    <div class="bubble">${escapeHtml(m.text || "")}</div>
+                    <div class="msg-time">${escapeHtml(m.time || "-")}</div>
+                </div>`).join("") : `<div class="message-wrapper admin"><div class="bubble">Belum ada percakapan dengan admin. Tulis pesan untuk memulai.</div><div class="msg-time">-</div></div>`;
+            syncSidebarPreview(adminConversation, 'adminLastMsg', 'adminLastTime');
+            aiConversation.innerHTML = `<div class="message-wrapper admin"><div class="bubble">Ini asisten simulasi berbasis aturan lokal, bukan AI nyata. Jawaban hanya memakai data layanan dan service center dari database bila tersedia.</div><div class="msg-time">-</div></div>`;
+
+            // Cek apakah customer datang dari tombol "Tanya Produk" di Produk&Layanan.html
+            const productQuery = localStorage.getItem("selectedProductQuery");
+            if (productQuery) {
+                chatInput.value = `Halo Admin, saya ingin menanyakan info harga dan ketersediaan untuk produk ${productQuery}.`;
+                localStorage.removeItem("selectedProductQuery");
+            }
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // --- Notifikasi ---
+        const bellIcon = document.getElementById('bellIcon');
+        const notifDropdown = document.getElementById('notifDropdown');
+
+        if (bellIcon && notifDropdown) {
+            bellIcon.addEventListener('click', function(e) {
+                notifDropdown.classList.toggle('show');
+                e.stopPropagation(); 
+            });
+
+            window.addEventListener('click', function(e) {
+                if (!notifDropdown.contains(e.target) && e.target !== bellIcon) {
+                    notifDropdown.classList.remove('show');
+                }
+            });
+        }
+
+        // --- Helper Balasan Otomatis AI Assistant ---
+        function getAIReply(userText) {
+            const q = userText.toLowerCase();
+            const info = (typeof DATA_SERVIQO !== "undefined" && DATA_SERVIQO.serviceCenterInfo) ? DATA_SERVIQO.serviceCenterInfo : {};
+            const layanan = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.layanan)) ? DATA_SERVIQO.layanan : [];
+            if (q.includes("jam") || q.includes("buka") || q.includes("operasional")) {
+                return info.jamOperasional ? `Jam operasional ${info.nama || "service center"}: ${info.jamOperasional}.` : "Jam operasional belum diisi admin di database.";
+            }
+            if (q.includes("harga") || q.includes("biaya") || q.includes("tarif") || q.includes("layanan")) {
+                return layanan.length
+                    ? `Layanan di database: ${layanan.map(l => l.nama).join(", ")}. Estimasi resmi diberikan teknisi setelah diagnosis.`
+                    : "Data layanan di database masih kosong. Estimasi resmi diberikan teknisi setelah diagnosis.";
+            }
+            if (q.includes("status") || q.includes("tiket") || q.includes("cek")) {
+                return "Progres perbaikan dapat dipantau melalui menu Tiket Saya.";
+            }
+            if (q.includes("garansi")) {
+                return "Ketentuan garansi belum tersimpan di database. Silakan tanyakan ke Admin Service Center.";
+            }
+            return "Simulasi ini belum dapat menjawab pertanyaan tersebut. Silakan hubungi Admin Service Center atau buat permintaan servis.";
+        }
+
+        // --- Fitur Kirim Pesan & Simpan ke localStorage ---
+        function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + "." + now.getMinutes().toString().padStart(2, '0');
+            const makeMessage = (cls, body, time) => {
+                const el = document.createElement('div');
+                el.classList.add('message-wrapper', cls);
+                el.innerHTML = `<div class="bubble">${escapeHtml(body)}</div><div class="msg-time">${escapeHtml(time)}</div>`;
+                return el;
+            };
+            if (adminConversation.style.display !== 'none') {
+                const adminThreads = JSON.parse(localStorage.getItem("chatAdminThreads")) || {};
+                if (!adminThreads[accountEmail]) {
+                    adminThreads[accountEmail] = { customerNama, customerEmail: accountEmail, messages: [] };
+                }
+                adminThreads[accountEmail].customerNama = customerNama;
+                adminThreads[accountEmail].lastMessage = text;
+                adminThreads[accountEmail].lastTime = timeStr;
+                adminThreads[accountEmail].messages.push({ sender: "customer", text, time: timeStr });
+                const ok = localStorage.setItem("chatAdminThreads", JSON.stringify(adminThreads));
+                if (ok === false) {
+                    alert(ServiQoDB.getLastSyncError() || "Pesan gagal tersimpan ke database.");
+                    return;
+                }
+                if (adminConversation.textContent.includes("Belum ada percakapan")) adminConversation.innerHTML = "";
+                adminConversation.appendChild(makeMessage('user', text, timeStr));
+                document.getElementById('adminLastMsg').textContent = text;
+                document.getElementById('adminLastTime').textContent = timeStr;
+            } else {
+                aiConversation.appendChild(makeMessage('user', text, timeStr));
+                document.getElementById('aiLastMsg').textContent = text;
+                document.getElementById('aiLastTime').textContent = timeStr;
+                setTimeout(() => {
+                    const replyText = getAIReply(text);
+                    const replyTime = new Date();
+                    const replyTimeStr = replyTime.getHours().toString().padStart(2, '0') + "." + replyTime.getMinutes().toString().padStart(2, '0');
+                    aiConversation.appendChild(makeMessage('admin', replyText, replyTimeStr));
+                    document.getElementById('aiLastMsg').textContent = replyText;
+                    document.getElementById('aiLastTime').textContent = replyTimeStr;
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 450);
+            }
+            chatInput.value = "";
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        btnSend.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // --- Fitur Upload File (Paperclip) ---
+        const btnAttachment = document.getElementById('btnAttachment');
+        const fileAttachment = document.getElementById('fileAttachment');
+
+        btnAttachment.addEventListener('click', function() {
+            fileAttachment.click();
+        });
+
+        fileAttachment.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                try {
+                    const path = ServiQoDB.uploadFile(this.files[0]);
+                    chatInput.value = `[Lampiran: ${path}] ` + chatInput.value;
+                } catch (err) {
+                    alert(err.message || "Lampiran gagal diunggah.");
+                }
+                this.value = "";
+            }
+        });
+
+        // --- Fitur Pindah Chat ---
+        const chatAdminBtn = document.getElementById('chatAdminBtn');
+        const chatAIBtn = document.getElementById('chatAIBtn');
+        const activeChatName = document.getElementById('activeChatName');
+        const activeChatIcon = document.getElementById('activeChatIcon');
+
+        chatAdminBtn.addEventListener('click', function() {
+            chatAdminBtn.classList.add('active');
+            chatAIBtn.classList.remove('active');
+            activeChatName.innerText = "Admin Service Center";
+            document.getElementById("activeChatStatus").textContent = "Chat tersimpan di database";
+            activeChatIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
+            adminConversation.style.display = "flex";
+            aiConversation.style.display = "none";
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        });
+
+        chatAIBtn.addEventListener('click', function() {
+            chatAIBtn.classList.add('active');
+            chatAdminBtn.classList.remove('active');
+            activeChatName.innerText = "Asisten Simulasi";
+            document.getElementById("activeChatStatus").textContent = "Simulasi lokal, bukan AI nyata";
+            activeChatIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>`;
+            adminConversation.style.display = "none";
+            aiConversation.style.display = "flex";
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        });
+
+        // --- Fitur Pencarian Chat ---
+        const chatSearchInput = document.getElementById('chatSearchInput');
+        const chatItems = document.querySelectorAll('.chat-item');
+
+        chatSearchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            chatItems.forEach(item => {
+                const chatName = item.getAttribute('data-name').toLowerCase();
+                if (chatName.includes(searchTerm)) {
+                    item.style.display = "flex";
+                } else {
+                    item.style.display = "none";
+                }
+            });
+        });
+
+        // --- Logout ---
+        const btnLogout = document.getElementById("btnLogout");
+        if (btnLogout) {
+            btnLogout.addEventListener("click", function() {
+                localStorage.removeItem("userLogin");
+            });
+        }
+    </script>
+</body>
+</html>
