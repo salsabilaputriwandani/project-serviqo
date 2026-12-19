@@ -1,6 +1,3 @@
--- Database ServiQo untuk Laragon (MySQL).
--- Impor file ini di HeidiSQL untuk membuat database serviqo dan 19 tabel.
--- Jika database lama sudah ada, cadangkan dulu. File ini tidak menghapus data lama.
 
 
 SET NAMES utf8mb4;
@@ -13,7 +10,6 @@ CREATE DATABASE IF NOT EXISTS `serviqo`
 
 USE `serviqo`;
 
--- 1. Akun admin, customer, dan teknisi
 CREATE TABLE IF NOT EXISTS `users` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `kode_pengguna` VARCHAR(20) NOT NULL,
@@ -41,7 +37,6 @@ CREATE TABLE IF NOT EXISTS `users` (
     KEY `idx_users_role_status` (`role`, `status_teknisi`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. Token lupa password
 CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `user_id` BIGINT UNSIGNED NOT NULL,
@@ -57,7 +52,6 @@ CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
         ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 3. Perangkat milik customer
 CREATE TABLE IF NOT EXISTS `perangkat` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `customer_id` BIGINT UNSIGNED NOT NULL,
@@ -78,7 +72,6 @@ CREATE TABLE IF NOT EXISTS `perangkat` (
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4. Tiket servis
 CREATE TABLE IF NOT EXISTS `tiket_servis` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `no_tiket` VARCHAR(20) NOT NULL,
@@ -134,7 +127,6 @@ CREATE TABLE IF NOT EXISTS `tiket_servis` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 5. Riwayat perubahan status tiket
 CREATE TABLE IF NOT EXISTS `riwayat_status_tiket` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `tiket_id` BIGINT UNSIGNED NOT NULL,
@@ -153,7 +145,6 @@ CREATE TABLE IF NOT EXISTS `riwayat_status_tiket` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 6. Stok suku cadang
 CREATE TABLE IF NOT EXISTS `suku_cadang` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `kode` VARCHAR(30) NOT NULL,
@@ -169,7 +160,6 @@ CREATE TABLE IF NOT EXISTS `suku_cadang` (
     KEY `idx_suku_cadang_kategori` (`kategori`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 7. Suku cadang yang dibutuhkan atau dipakai pada tiket
 CREATE TABLE IF NOT EXISTS `detail_tiket_suku_cadang` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `tiket_id` BIGINT UNSIGNED NOT NULL,
@@ -192,7 +182,6 @@ CREATE TABLE IF NOT EXISTS `detail_tiket_suku_cadang` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 8. Pengajuan pengadaan suku cadang oleh teknisi
 CREATE TABLE IF NOT EXISTS `pengadaan_suku_cadang` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `kode_pengajuan` VARCHAR(30) NOT NULL,
@@ -232,7 +221,6 @@ CREATE TABLE IF NOT EXISTS `pengadaan_suku_cadang` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 9. Quality Control
 CREATE TABLE IF NOT EXISTS `quality_control` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `tiket_id` BIGINT UNSIGNED NOT NULL,
@@ -260,7 +248,6 @@ CREATE TABLE IF NOT EXISTS `quality_control` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 10. Rekening tujuan transfer
 CREATE TABLE IF NOT EXISTS `rekening_bank` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `bank` VARCHAR(100) NOT NULL,
@@ -273,7 +260,6 @@ CREATE TABLE IF NOT EXISTS `rekening_bank` (
     UNIQUE KEY `uq_rekening_bank_nomor` (`bank`, `nomor_rekening`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 11. Pembayaran servis
 CREATE TABLE IF NOT EXISTS `pembayaran_servis` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `tiket_id` BIGINT UNSIGNED NOT NULL,
@@ -306,7 +292,6 @@ CREATE TABLE IF NOT EXISTS `pembayaran_servis` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 12. Produk laptop yang ditampilkan ke customer
 CREATE TABLE IF NOT EXISTS `produk` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `nama` VARCHAR(150) NOT NULL,
@@ -324,7 +309,6 @@ CREATE TABLE IF NOT EXISTS `produk` (
     KEY `idx_produk_aktif_urutan` (`is_active`, `urutan_tampil`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 13. Layanan servis yang ditampilkan ke customer
 CREATE TABLE IF NOT EXISTS `layanan` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `nama` VARCHAR(150) NOT NULL,
@@ -339,7 +323,6 @@ CREATE TABLE IF NOT EXISTS `layanan` (
     KEY `idx_layanan_aktif_urutan` (`is_active`, `urutan_tampil`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 14. Percakapan chat
 CREATE TABLE IF NOT EXISTS `chat_threads` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `customer_id` BIGINT UNSIGNED DEFAULT NULL,
@@ -363,7 +346,6 @@ CREATE TABLE IF NOT EXISTS `chat_threads` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 15. Isi pesan chat
 CREATE TABLE IF NOT EXISTS `chat_messages` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `thread_id` BIGINT UNSIGNED NOT NULL,
@@ -384,7 +366,6 @@ CREATE TABLE IF NOT EXISTS `chat_messages` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 16. Notifikasi pengguna
 CREATE TABLE IF NOT EXISTS `notifikasi` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `user_id` BIGINT UNSIGNED NOT NULL,
@@ -408,7 +389,6 @@ CREATE TABLE IF NOT EXISTS `notifikasi` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 17. Pengaturan pengguna
 CREATE TABLE IF NOT EXISTS `pengaturan_pengguna` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `user_id` BIGINT UNSIGNED NOT NULL,
@@ -427,7 +407,6 @@ CREATE TABLE IF NOT EXISTS `pengaturan_pengguna` (
         ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 18. Informasi service center
 CREATE TABLE IF NOT EXISTS `service_center` (
     `id` TINYINT UNSIGNED NOT NULL,
     `nama` VARCHAR(150) NOT NULL,
@@ -440,7 +419,6 @@ CREATE TABLE IF NOT EXISTS `service_center` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 19. Pengaturan chatbot
 CREATE TABLE IF NOT EXISTS `chatbot_config` (
     `id` TINYINT UNSIGNED NOT NULL,
     `nama` VARCHAR(150) NOT NULL,
@@ -453,8 +431,6 @@ CREATE TABLE IF NOT EXISTS `chatbot_config` (
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- Data awal dari file ZIP.
--- Password akun awal disimpan sebagai hash bcrypt.
 
 INSERT INTO `users`
     (`id`, `kode_pengguna`, `nama`, `username`, `email`, `no_hp`, `password_hash`, `role`, `alamat`, `spesialisasi`, `status_teknisi`, `maks_tugas`)
@@ -632,8 +608,4 @@ ON DUPLICATE KEY UPDATE
     `instruksi` = VALUES(`instruksi`),
     `is_active` = VALUES(`is_active`);
 
--- Rekening bank belum diisi. Tambahkan nomor resmi sebelum pembayaran dipakai.
 
--- Cek jumlah tabel setelah impor:
--- SELECT COUNT(*) AS jumlah_tabel FROM information_schema.TABLES
--- WHERE TABLE_SCHEMA = 'serviqo';
