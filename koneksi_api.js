@@ -1,9 +1,5 @@
-// =========================================================================
-// SERVIQO DATABASE CONNECTOR
-// Nama file dipertahankan agar seluruh halaman lama tetap bisa memanggilnya,
-// tetapi isinya bukan data dummy lagi.
-// Alur: frontend -> backend http://localhost:3000 -> database Laragon serviqo
-// =========================================================================
+// Penghubung halaman ServiQo ke backend.
+// Alur data: frontend -> backend localhost:3000 -> database Laragon.
 
 const SERVIQO_API_BASE = (window.location.port === "3000")
     ? window.location.origin
@@ -201,7 +197,7 @@ let __serviqoLastSyncError = "";
 function __serviqoSync(key, rawValue) {
     if (__serviqoSeeding || !__serviqoSyncKeys.has(key)) return true;
     const session = __serviqoSession();
-    // Register dan lupa password ditangani endpoint auth tersendiri.
+    // Register dan lupa password memakai endpoint auth.
     if (!session || !session.token) {
         __serviqoLastSyncError = "Data belum tersimpan ke database karena sesi login tidak ditemukan. Silakan login kembali.";
         window.SERVIQO_BACKEND_ERROR = __serviqoLastSyncError;
@@ -227,12 +223,10 @@ function __serviqoSync(key, rawValue) {
     return false;
 }
 
-// Halaman lama banyak yang menyimpan langsung ke localStorage.
-// Setiap penyimpanan data penting diteruskan ke backend/database.
+// Data penting yang disimpan halaman diteruskan ke backend.
 localStorage.setItem = function (key, value) {
     const ok = __serviqoSync(String(key), String(value));
-    // Cermin browser hanya diperbarui setelah backend menerima data utama.
-    // Kunci pilihan halaman tetap langsung disimpan lokal.
+    // Simpan salinan browser setelah backend menerima data.
     if (ok || !__serviqoSyncKeys.has(String(key))) {
         __serviqoOriginalSetItem(key, __serviqoSyncKeys.has(String(key)) ? __serviqoSanitizeMirror(String(value)) : value);
     }
@@ -392,7 +386,7 @@ const ServiQoDB = {
     updateTicket(ticketId, changes) {
         const updates = this.getJSON("tiketUpdates", {});
         updates[ticketId] = { ...(updates[ticketId] || {}), ...changes };
-        // localStorage.setItem sudah diteruskan ke database oleh connector di atas.
+        // Data diteruskan ke backend melalui localStorage.setItem.
         const ok = localStorage.setItem("tiketUpdates", JSON.stringify(updates));
         if (ok === false) throw new Error(this.getLastSyncError() || "Perubahan tiket gagal tersimpan ke database.");
         const ticket = DATA_SERVIQO.tiket.find(t => this.normalizeTicketId(t.id) === this.normalizeTicketId(ticketId));
@@ -467,8 +461,7 @@ const ServiQoDB = {
     }
 };
 
-// Lonceng pada semua halaman memakai tabel notifikasi dari database.
-// Markup dan class yang sudah ada dipertahankan.
+// Lonceng notifikasi membaca data dari database.
 function __serviqoRenderDatabaseNotifications() {
     const list = document.getElementById("notifList");
     if (!list) return;
@@ -508,6 +501,6 @@ function __serviqoRenderDatabaseNotifications() {
     });
 }
 document.addEventListener("DOMContentLoaded", () => {
-    // Beri kesempatan script halaman selesai, lalu ganti isi lonceng dengan data DB.
+    // Isi lonceng setelah script halaman selesai.
     setTimeout(__serviqoRenderDatabaseNotifications, 0);
 });

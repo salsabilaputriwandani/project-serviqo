@@ -1,21 +1,7 @@
--- ============================================================================
--- Database ServiQo untuk Laragon (MySQL)
--- Dibuat 19 Desember 2026 berdasarkan ZIP admin, customer, teknisi, dan main.
---
--- Cara impor:
--- 1. Buka Laragon, lalu klik Start All.
--- 2. Klik Database untuk membuka HeidiSQL.
--- 3. Hubungkan ke MySQL Laragon (host localhost, port 3306, user root,
---    password kosong bila belum pernah diubah).
--- 4. Pilih menu File > Load SQL file, pilih file ini, lalu jalankan dengan F9.
---    Bila memakai phpMyAdmin di Laragon, pilih tab Import, pilih file ini,
---    lalu klik Go.
---
--- File ini membuat database `serviqo` dan 19 tabel.
--- PERHATIAN: bila database `serviqo` lama dengan struktur berbeda sudah ada,
--- cadangkan/ganti namanya dulu. File ini sengaja TIDAK menghapus database atau
--- tabel lama.
--- ============================================================================
+-- Database ServiQo untuk Laragon (MySQL).
+-- Impor file ini di HeidiSQL untuk membuat database serviqo dan 19 tabel.
+-- Jika database lama sudah ada, cadangkan dulu. File ini tidak menghapus data lama.
+
 
 SET NAMES utf8mb4;
 SET time_zone = '+07:00';
@@ -246,7 +232,7 @@ CREATE TABLE IF NOT EXISTS `pengadaan_suku_cadang` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 9. Quality Control, 8 pemeriksaan pada halaman teknisi
+-- 9. Quality Control
 CREATE TABLE IF NOT EXISTS `quality_control` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `tiket_id` BIGINT UNSIGNED NOT NULL,
@@ -353,7 +339,7 @@ CREATE TABLE IF NOT EXISTS `layanan` (
     KEY `idx_layanan_aktif_urutan` (`is_active`, `urutan_tampil`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 14. Percakapan customer/admin, termasuk omnichannel
+-- 14. Percakapan chat
 CREATE TABLE IF NOT EXISTS `chat_threads` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `customer_id` BIGINT UNSIGNED DEFAULT NULL,
@@ -422,7 +408,7 @@ CREATE TABLE IF NOT EXISTS `notifikasi` (
         ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 17. Pengaturan notifikasi, bahasa, dan zona waktu pengguna
+-- 17. Pengaturan pengguna
 CREATE TABLE IF NOT EXISTS `pengaturan_pengguna` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `user_id` BIGINT UNSIGNED NOT NULL,
@@ -441,7 +427,7 @@ CREATE TABLE IF NOT EXISTS `pengaturan_pengguna` (
         ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 18. Informasi service center (satu baris, id = 1)
+-- 18. Informasi service center
 CREATE TABLE IF NOT EXISTS `service_center` (
     `id` TINYINT UNSIGNED NOT NULL,
     `nama` VARCHAR(150) NOT NULL,
@@ -454,7 +440,7 @@ CREATE TABLE IF NOT EXISTS `service_center` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 19. Konfigurasi chatbot (satu baris, id = 1)
+-- 19. Pengaturan chatbot
 CREATE TABLE IF NOT EXISTS `chatbot_config` (
     `id` TINYINT UNSIGNED NOT NULL,
     `nama` VARCHAR(150) NOT NULL,
@@ -467,11 +453,8 @@ CREATE TABLE IF NOT EXISTS `chatbot_config` (
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- ============================================================================
--- DATA AWAL DARI data_dummy.js DAN HALAMAN PRODUK/LAYANAN
--- Password akun awal disimpan sebagai hash bcrypt, bukan teks biasa.
--- Password yang dipakai tetap password dummy dari ZIP.
--- ============================================================================
+-- Data awal dari file ZIP.
+-- Password akun awal disimpan sebagai hash bcrypt.
 
 INSERT INTO `users`
     (`id`, `kode_pengguna`, `nama`, `username`, `email`, `no_hp`, `password_hash`, `role`, `alamat`, `spesialisasi`, `status_teknisi`, `maks_tugas`)
@@ -649,10 +632,8 @@ ON DUPLICATE KEY UPDATE
     `instruksi` = VALUES(`instruksi`),
     `is_active` = VALUES(`is_active`);
 
--- Rekening bank sengaja belum diisi karena nomor rekening pada halaman
--- pembayaran masih placeholder. Isi tabel `rekening_bank` dengan nomor resmi
--- sebelum fitur pembayaran dipakai.
+-- Rekening bank belum diisi. Tambahkan nomor resmi sebelum pembayaran dipakai.
 
--- Pemeriksaan cepat setelah impor:
+-- Cek jumlah tabel setelah impor:
 -- SELECT COUNT(*) AS jumlah_tabel FROM information_schema.TABLES
 -- WHERE TABLE_SCHEMA = 'serviqo';

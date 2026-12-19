@@ -8,9 +8,8 @@ Frontend admin/customer/teknisi
         -> database MySQL Laragon bernama serviqo
 ```
 
-Desain visual dan halaman login tidak diubah. File `data_dummy.js` di folder
-utama berfungsi sebagai penghubung frontend ke backend, bukan penyimpan data
-dummy. Data utama dibaca dan disimpan ke database Laragon.
+Desain visual dan halaman login tidak diubah. File `koneksi_api.js`
+menghubungkan frontend ke backend. Data utama disimpan di database Laragon.
 
 ## Isi folder
 
@@ -18,9 +17,9 @@ dummy. Data utama dibaca dan disimpan ke database Laragon.
 - `customer/` — 14 halaman customer
 - `teknisi/` — 13 halaman teknisi
 - `backend/` — backend Node.js di `localhost:3000`
-- `database/database_serviqo_laragon.sql` — SQL instalasi baru, 19 tabel
-- `database/migrasi_penyelarasan_v2.sql` — migrasi aman untuk database lama
-- `data_dummy.js` — penghubung frontend ke backend
+- `database/database_serviqo.sql` — file untuk membuat database dan 19 tabel
+- `database/update_database.sql` — update untuk database lama
+- `koneksi_api.js` — penghubung frontend ke backend
 - `uploads/` — foto perangkat, foto kerusakan, foto profil/logo, dan bukti pembayaran
 - `PANDUAN-GOOGLE-LOGIN.md` — cara membuat dan memasang Google Client ID
 
@@ -37,9 +36,9 @@ berisi data **tidak perlu dihapus dan tidak perlu diimpor ulang**.
 4. Bila folder lama mempunyai `backend/.env`, pertahankan file itu. Bila
    `uploads/` lama berisi foto/bukti pembayaran, pertahankan isi folder itu.
 5. Jalankan Laragon **Start All**.
-6. Di HeidiSQL, jalankan `database/migrasi_penyelarasan_v2.sql` satu kali.
-   File migrasi aman dijalankan lebih dari satu kali dan tidak menghapus data.
-   Backend v2 juga memeriksa kolom migrasi yang sama saat mulai.
+6. Di HeidiSQL, jalankan `database/update_database.sql` satu kali.
+   File update aman dijalankan lebih dari satu kali dan tidak menghapus data.
+   Backend juga memeriksa kolom update yang sama saat mulai.
 7. Buka folder v2 di VS Code, lalu pada terminal:
 
 ```powershell
@@ -52,14 +51,14 @@ npm start
 
 Jangan menjalankan SQL instalasi baru di atas database lama yang sudah berisi
 data, kecuali memang ingin membuat database baru. Untuk pembaruan, gunakan
-file migrasi.
+file update.
 
 ## Instalasi baru
 
 1. Buka Laragon, klik **Start All**.
 2. Klik **Database** untuk membuka HeidiSQL.
 3. Pilih **File > Load SQL file**.
-4. Pilih `database/database_serviqo_laragon.sql`.
+4. Pilih `database/database_serviqo.sql`.
 5. Jalankan dengan **F9**.
 6. Buka folder ini di VS Code dan jalankan backend:
 

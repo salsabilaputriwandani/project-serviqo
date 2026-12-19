@@ -1485,7 +1485,7 @@ app.use((err, req, res, next) => {
   const message = err.code === 'ECONNREFUSED'
     ? 'Database Laragon belum menyala. Klik Start All di Laragon, lalu coba lagi.'
     : err.code === 'ER_BAD_DB_ERROR'
-      ? 'Database serviqo belum ada. Import database/database_serviqo_laragon.sql ke Laragon terlebih dahulu.'
+      ? 'Database serviqo belum ada. Import database/database_serviqo.sql ke Laragon terlebih dahulu.'
       : err.message || 'Terjadi kesalahan pada backend.';
   res.status(500).json({ ok: false, message });
 });

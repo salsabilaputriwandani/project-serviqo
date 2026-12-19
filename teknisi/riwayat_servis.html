@@ -372,8 +372,8 @@
         </div>
     </div>
 
-    <!-- Panggil file pusat data dummy dari folder utama -->
-    <script src="../data_dummy.js"></script>
+    <!-- Hubungkan halaman ke backend -->
+    <script src="../koneksi_api.js"></script>
 
     <!-- SCRIPT DINAMIS RIWAYAT SERVIS -->
     <script>
@@ -625,7 +625,7 @@
 
             document.getElementById("profileName").textContent = namaTeknisiAktif;
 
-            // 2. Gabungkan seluruh tiket & riwayat dari data_dummy.js + localStorage
+            // 2. Gabungkan seluruh tiket & riwayat dari koneksi_api.js + localStorage
             daftarRiwayatTeknisi = getMergedHistoryTickets().filter(t => {
                 const isMyTask = isTiketMilikTeknisi(t, validNames, validEmails);
                 const st = (t.status || "").trim().toLowerCase();

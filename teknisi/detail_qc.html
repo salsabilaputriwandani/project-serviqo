@@ -520,8 +520,8 @@
         </div>
     </div>
 
-    <!-- Panggil file pusat data dummy dari folder utama -->
-    <script src="../data_dummy.js"></script>
+    <!-- Hubungkan halaman ke backend -->
+    <script src="../koneksi_api.js"></script>
 
     <!-- SCRIPT DINAMIS DETAIL QC -->
     <script>
@@ -681,7 +681,7 @@
 
             document.getElementById("profileName").textContent = activeTeknisiNama;
 
-            // 2. Gabungkan seluruh data tiket dari riwayat, data_dummy.js, tiketTambahan, dan tiketUpdates
+            // 2. Gabungkan seluruh data tiket dari riwayat, koneksi_api.js, tiketTambahan, dan tiketUpdates
             const semuaTiket = getMergedQcTickets();
             const tiketTeknisi = semuaTiket.filter(t => isTiketMilikTeknisi(t, validNames, validEmails));
 

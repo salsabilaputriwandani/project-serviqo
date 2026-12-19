@@ -1,6 +1,5 @@
--- Migrasi penyelarasan ServiQo v2
--- Aman dijalankan lebih dari satu kali pada database serviqo yang sudah berisi data.
--- File ini tidak menghapus database, tabel, user, tiket, atau pembayaran.
+-- Update database ServiQo.
+-- Aman dijalankan lebih dari satu kali dan tidak menghapus data.
 
 CREATE DATABASE IF NOT EXISTS `serviqo`
     CHARACTER SET utf8mb4
@@ -63,7 +62,7 @@ CREATE TABLE IF NOT EXISTS `pengaturan_pengguna` (
         ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Tambah kolom dedupe_key hanya bila belum ada.
+-- Tambah kolom dedupe_key bila belum ada.
 SET @serviqo_has_dedupe := (
     SELECT COUNT(*)
     FROM information_schema.COLUMNS
@@ -80,7 +79,7 @@ PREPARE serviqo_stmt FROM @serviqo_sql;
 EXECUTE serviqo_stmt;
 DEALLOCATE PREPARE serviqo_stmt;
 
--- Tambah indeks unik dedupe hanya bila belum ada.
+-- Tambah indeks dedupe_key bila belum ada.
 SET @serviqo_has_dedupe_index := (
     SELECT COUNT(*)
     FROM information_schema.STATISTICS
@@ -97,7 +96,7 @@ PREPARE serviqo_stmt FROM @serviqo_sql;
 EXECUTE serviqo_stmt;
 DEALLOCATE PREPARE serviqo_stmt;
 
--- Tambah foto kerusakan tiket hanya bila belum ada.
+-- Tambah kolom foto kerusakan bila belum ada.
 SET @serviqo_has_foto_kerusakan := (
     SELECT COUNT(*)
     FROM information_schema.COLUMNS
@@ -114,8 +113,8 @@ PREPARE serviqo_stmt FROM @serviqo_sql;
 EXECUTE serviqo_stmt;
 DEALLOCATE PREPARE serviqo_stmt;
 
--- Setiap user lama mendapat baris pengaturan bila belum punya.
+-- Buat pengaturan untuk user lama bila belum ada.
 INSERT IGNORE INTO `pengaturan_pengguna` (`user_id`)
 SELECT `id` FROM `users`;
 
-SELECT 'Migrasi penyelarasan ServiQo v2 selesai. Database lama tidak dihapus.' AS info;
+SELECT 'Update database selesai. Data lama tidak dihapus.' AS info;

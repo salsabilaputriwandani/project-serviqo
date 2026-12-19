@@ -488,8 +488,8 @@
 
     </div>
 
-    <!-- Panggil file pusat data dummy dari folder utama -->
-    <script src="../data_dummy.js"></script>
+    <!-- Hubungkan halaman ke backend -->
+    <script src="../koneksi_api.js"></script>
 
     <script>
         function bukaDetailTiket(ticketId) {
@@ -552,7 +552,7 @@
                 `).join("");
             }
 
-            // Gabungkan riwayat dari data_dummy.js + tiket berstatus Selesai / Dibatalkan
+            // Gabungkan riwayat dari koneksi_api.js + tiket berstatus Selesai / Dibatalkan
             const daftarRiwayatBase = (typeof DATA_SERVIQO !== "undefined" && Array.isArray(DATA_SERVIQO.riwayat))
                 ? DATA_SERVIQO.riwayat
                 : [];
